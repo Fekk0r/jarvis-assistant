@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTextEdit,
 )
 
-from gui.orb_widget import OrbWidget
+from gui.avatar_widget import AvatarWidget
 
 
 class AssistantWorker(QThread):
@@ -36,7 +36,7 @@ class MainWindow(QWidget):
 
         layout = QVBoxLayout(self)
 
-        self.orb = OrbWidget(self)
+        self.orb = AvatarWidget(self)
         layout.addWidget(self.orb, alignment=Qt.AlignHCenter)
 
         self.status_label = QLabel("idle")
