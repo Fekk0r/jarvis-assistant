@@ -6,9 +6,23 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 PLUGINS_DIR = BASE_DIR / "plugins"
+ASSETS_DIR = BASE_DIR / "assets"
 
 DATA_DIR.mkdir(exist_ok=True)
 PLUGINS_DIR.mkdir(exist_ok=True)
+
+
+def get_face_cascade_path() -> str:
+    """Path to the Haar cascade used for face detection. Some
+    opencv-contrib-python builds don't ship the cv2/data cascade files,
+    so fall back to our own bundled copy in assets/ when that happens."""
+    import cv2
+
+    bundled = Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"
+    if bundled.is_file():
+        return str(bundled)
+    return str(ASSETS_DIR / "haarcascade_frontalface_default.xml")
+
 
 # Web dashboard. 127.0.0.1 means only THIS PC can reach it. If you change
 # HOST to "0.0.0.0" to reach it from your phone, understand that this

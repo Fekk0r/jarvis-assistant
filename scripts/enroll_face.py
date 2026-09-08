@@ -40,7 +40,7 @@ def main():
         else:
             label_id = max([int(k) for k in labels.keys()], default=-1) + 1
 
-    cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    cascade = cv2.CascadeClassifier(config.get_face_cascade_path())
     cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
     if not cap.isOpened():
         print("Could not open webcam.")
