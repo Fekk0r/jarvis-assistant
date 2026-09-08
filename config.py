@@ -34,6 +34,8 @@ WHISPER_LANGUAGE = None       # None = auto-detect (good for mixed Arabic/French
 # --- local LLM (Ollama, http://localhost:11434) ---
 USE_LLM_FALLBACK = True
 OLLAMA_MODEL = "llama3.2"
+CHAT_HISTORY_CONTEXT = 20   # recent messages fed to the LLM as context each turn
+CHAT_HISTORY_LIMIT = 200    # messages kept in data/chat_history.json across restarts
 
 # --- file search ---
 FILE_INDEX_REFRESH_SECONDS = 600
