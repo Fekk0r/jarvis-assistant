@@ -10,6 +10,7 @@ import time
 import threading
 from pathlib import Path
 
+import config
 from core.logging_utils import add_log
 
 try:
@@ -39,9 +40,7 @@ class FaceAuthenticator:
         self.lock = threading.Lock()
 
         if cv2 is not None:
-            self.cascade = cv2.CascadeClassifier(
-                cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-            )
+            self.cascade = cv2.CascadeClassifier(config.get_face_cascade_path())
             self.load_model()
         else:
             add_log("face", "opencv-contrib-python not installed; face auth disabled.")
