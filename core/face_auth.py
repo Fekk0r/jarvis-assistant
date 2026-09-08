@@ -1,6 +1,6 @@
 """Webcam-based face recognition using OpenCV's LBPH recognizer
 (opencv-contrib-python). This is a lightweight, fully offline, personal
-convenience gate -- good for "is Fekkor probably in front of the PC",
+convenience gate -- good for "is the enrolled user probably in front of the PC",
 not bank-vault security. See scripts/enroll_face.py to train it, and
 README.md for a note on using real Windows Hello instead, if your
 hardware supports it.
