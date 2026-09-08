@@ -2,6 +2,7 @@
 the action executor together. The GUI and the optional web dashboard
 both talk to a single instance of this class.
 """
+import json
 import threading
 import time
 
@@ -22,7 +23,7 @@ KNOWN_INTENTS = [
     "mute", "lock", "assistant_lock", "shutdown", "restart", "cancel_shutdown",
     "open_url", "search", "open_app", "help", "window", "list_windows",
     "file_search", "generate_plugin", "list_pending_plugins", "approve_plugin",
-    "reject_plugin",
+    "reject_plugin", "identity", "thanks", "goodbye",
 ]
 
 
@@ -69,10 +70,29 @@ class JarvisAssistant:
         self.pending = None
         self.voice_enabled = True
         self.assistant_locked = False
-        self.chat_history = []
+        self.chat_history = self._load_chat_history()
 
     def _on_speaking_change(self, speaking):
         self.on_state_change("speaking" if speaking else "idle")
+
+    def _load_chat_history(self):
+        path = config.DATA_DIR / "chat_history.json"
+        if not path.exists():
+            return []
+        try:
+            history = json.loads(path.read_text(encoding="utf-8"))
+            return history[-config.CHAT_HISTORY_LIMIT:]
+        except Exception as e:
+            add_log("system", f"Could not load chat history: {e}")
+            return []
+
+    def _save_chat_history(self):
+        path = config.DATA_DIR / "chat_history.json"
+        try:
+            trimmed = self.chat_history[-config.CHAT_HISTORY_LIMIT:]
+            path.write_text(json.dumps(trimmed), encoding="utf-8")
+        except Exception as e:
+            add_log("system", f"Could not save chat history: {e}")
 
     def start(self):
         self.face.start()
@@ -111,8 +131,12 @@ class JarvisAssistant:
                 intent_data = llm_intent
 
         if intent_data.get("intent") in ("unknown", None, "chat"):
-            reply = llm_reasoner.chat_reply(text, model=config.OLLAMA_MODEL, history=self.chat_history[-6:])
-            self.chat_history.append({"role": "assistant", "content": reply})
+            reply = llm_reasoner.chat_reply(
+                text,
+                model=config.OLLAMA_MODEL,
+                history=self.chat_history[-config.CHAT_HISTORY_CONTEXT:],
+                source=source,
+            )
             return self._finish({"success": True, "message": reply})
 
         result = self.executor.execute(intent_data, self.face.get_user(), confirmed=False)
@@ -138,6 +162,7 @@ class JarvisAssistant:
         self.speaker.speak(message)
         add_log("action", message)
         self.chat_history.append({"role": "assistant", "content": message})
+        self._save_chat_history()
         return result
 
     def voice_loop(self):

@@ -64,6 +64,22 @@ class ActionExecutor:
     def _do_greet(self, arg, user, data):
         return {"success": True, "message": f"Hello {user or 'operator'}. Systems online."}
 
+    def _do_identity(self, arg, user, data):
+        return {
+            "success": True,
+            "message": (
+                "I'm Jarvis, a voice assistant that runs entirely on this PC -- "
+                "no cloud calls, no accounts. I handle system commands directly "
+                "and hand anything else to a local language model."
+            ),
+        }
+
+    def _do_thanks(self, arg, user, data):
+        return {"success": True, "message": "You're welcome."}
+
+    def _do_goodbye(self, arg, user, data):
+        return {"success": True, "message": "Goodbye. I'll be here when you need me."}
+
     def _do_time(self, arg, user, data):
         return {"success": True, "message": f"It is {datetime.datetime.now().strftime('%I:%M %p')}."}
 

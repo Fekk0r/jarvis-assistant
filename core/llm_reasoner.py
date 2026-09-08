@@ -80,15 +80,28 @@ def classify_intent(text: str, available_intents: list, model=DEFAULT_MODEL):
     return None
 
 
-def chat_reply(text: str, model=DEFAULT_MODEL, history=None):
-    """General conversational fallback when nothing else matches."""
+def chat_reply(text: str, model=DEFAULT_MODEL, history=None, source="ui"):
+    """General conversational fallback when nothing else matches.
+
+    `source` tailors reply length/style: voice replies get read aloud, so
+    they stay short; typed replies (gui/web) can be fuller and more
+    detailed since the user is reading, not listening.
+    """
+    if source == "voice":
+        style = "Keep answers short (1-3 sentences) since they will be spoken aloud."
+    else:
+        style = (
+            "This is a typed conversation, so give a full, helpful answer "
+            "rather than a one-liner -- but stay natural and to the point, "
+            "not padded."
+        )
+
     messages = list(history or [])
     messages.append({
         "role": "system",
         "content": (
-            "You are Jarvis, a concise voice assistant running locally on "
-            "the user's own Windows PC. Keep answers short (1-3 sentences) "
-            "since they will be spoken aloud."
+            "You are Jarvis, a helpful assistant running entirely locally on "
+            f"the user's own Windows PC -- no cloud, no accounts. {style}"
         ),
     })
     messages.append({"role": "user", "content": text})

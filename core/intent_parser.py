@@ -34,6 +34,18 @@ def parse_command(text: str, plugin_triggers=None):
     if any(word in raw for word in ["hello", "hi there", "hey jarvis", "hey"]):
         return {"intent": "greet"}
 
+    if any(phrase in raw for phrase in ["who are you", "what are you"]):
+        return {"intent": "identity"}
+
+    if "what can you do" in raw or "what do you do" in raw:
+        return {"intent": "help"}
+
+    if any(phrase in raw for phrase in ["thank you", "thanks"]):
+        return {"intent": "thanks"}
+
+    if any(phrase in raw for phrase in ["goodbye", "good night", "see you later"]) or raw.strip() == "bye":
+        return {"intent": "goodbye"}
+
     if "what time" in raw or raw.strip() == "time":
         return {"intent": "time"}
 
