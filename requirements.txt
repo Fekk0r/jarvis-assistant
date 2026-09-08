@@ -1,0 +1,18 @@
+fastapi>=0.111
+uvicorn[standard]>=0.30
+pydantic>=2.7
+PySide6>=6.7
+faster-whisper>=1.0
+SpeechRecognition>=3.10
+PyAudio>=0.2.14
+pyttsx3>=2.90
+opencv-contrib-python>=4.9
+numpy>=1.26
+pywin32>=306
+pyautogui>=0.9.54
+psutil>=5.9
+winshell>=0.6
+requests>=2.31
+
+# Optional, only needed if you wire in core/windows_hello.py (see README):
+# winsdk>=1.0
