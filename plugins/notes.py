@@ -37,6 +37,14 @@ NOTES_FILE = config.DATA_DIR / "notes.txt"
 
 _ADD_MARKERS = ("take a note", "add a note", "make a note", "write a note", "note down", "note that")
 
+_READ_PHRASES = (
+    "read my notes", "read the notes", "read notes",
+    "show my notes", "show the notes", "show notes",
+    "list my notes", "list notes",
+)
+
+_CLEAR_PHRASES = ("clear notes", "delete notes")
+
 
 def _append(text: str):
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -69,16 +77,24 @@ def _take_note(text: str):
 def handle(text, context):
     lower = text.lower().strip()
 
-    if "clear notes" in lower or "delete notes" in lower:
+    # Adding a note takes precedence over reading/listing: a note like
+    # "remember to read the report" must be *saved*, not misread as a
+    # read command.
+    if any(marker in lower for marker in _ADD_MARKERS):
+        return _take_note(text)
+
+    if any(phrase in lower for phrase in _CLEAR_PHRASES):
         if NOTES_FILE.exists():
             NOTES_FILE.unlink()
             return {"success": True, "message": "Cleared your notes."}
         return {"success": True, "message": "There are no notes to clear."}
 
-    if any(w in lower for w in ("read", "show", "list")):
+    if any(phrase in lower for phrase in _READ_PHRASES):
         notes = _read()
         if not notes:
             return {"success": True, "message": "You have no notes yet. Say 'take a note' to add one."}
         return {"success": True, "message": "Your notes: " + " | ".join(notes[-10:])}
 
-    return _take_note(text)
+    # A trigger matched but no recognizable sub-command -- shouldn't
+    # normally happen, since TRIGGERS and the phrases above line up.
+    return {"success": False, "message": "What should I write down?"}

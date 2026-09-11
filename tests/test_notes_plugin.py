@@ -70,6 +70,29 @@ class TestNotesPlugin(unittest.TestCase):
         self.assertTrue(result["success"])
         self.assertIn("wifi password is hunter2", result["message"])
 
+    def test_note_containing_read_word_still_adds(self):
+        # Regression: a note that happens to contain "read" must be
+        # saved, not misrouted to the read-notes branch.
+        result = self.call("take a note: remember to read the report")
+        self.assertTrue(result["success"])
+        self.assertIn("remember to read the report", result["message"])
+
+        read = self.call("read my notes")
+        self.assertIn("remember to read the report", read["message"])
+
+    def test_note_containing_list_word_still_adds(self):
+        # Regression: a note containing "list" must be saved, not
+        # misrouted to the list-notes branch.
+        result = self.call("note down: buy groceries list")
+        self.assertTrue(result["success"])
+        self.assertIn("buy groceries list", result["message"])
+
+    def test_read_requires_notes_phrase(self):
+        # "read" alone (without "my notes" / "the notes") is not a read
+        # command; with no add marker it should not silently add either.
+        result = self.call("read the newspaper")
+        self.assertFalse(result["success"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -138,10 +138,12 @@ class JarvisAssistant:
                 intent_data = llm_intent
 
         if intent_data.get("intent") in ("unknown", None, "chat"):
+            with self._history_lock:
+                history = self.chat_history[-config.CHAT_HISTORY_CONTEXT:]
             reply = llm_reasoner.chat_reply(
                 text,
                 model=config.OLLAMA_MODEL,
-                history=self.chat_history[-config.CHAT_HISTORY_CONTEXT:],
+                history=history,
                 source=source,
             )
             return self._finish({"success": True, "message": reply})
