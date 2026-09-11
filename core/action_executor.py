@@ -164,12 +164,15 @@ class ActionExecutor:
             else:
                 subprocess.Popen([exe])
         except Exception:
-            subprocess.Popen(["cmd", "/c", "start", "", exe], shell=True)
+            # `start` is a cmd builtin, so it still needs `cmd /c`, but no
+            # shell=True: the exe string is passed as an argument, not
+            # interpreted by a shell.
+            subprocess.Popen(["cmd", "/c", "start", "", exe])
         return {"success": True, "message": f"Opening {app_key}."}
 
     def _do_help(self, arg, user, data):
         message = (
-            "Try: open notepad, minimize chrome, snap edge left, find document "
+            "Try: open notepad, minimize chrome, snap left edge, find document "
             "budget, system status, tell me a joke, lock computer, or just ask "
             "me a question."
         )

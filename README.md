@@ -53,6 +53,8 @@ across modules and wired into a proper GUI instead of one big script.
 - Runs at Windows startup (optional, via a Startup-folder shortcut --
   no admin rights, no registry edits)
 - Plugin system: drop a `.py` file in `plugins/` to add a new skill
+- Built-in notes skill: say "take a note: buy milk" / "read my notes" /
+  "clear notes" (stored in `data/notes.txt`)
 - Optional local web dashboard at http://127.0.0.1:8000
 - Everything stays on your machine -- no telemetry, no cloud accounts
 
@@ -138,6 +140,15 @@ plugins/                 your skills live here (+ pending/ for drafts)
 scripts/                  one-off setup scripts (enroll face, set password)
 web/                       optional FastAPI dashboard
 data/                       created at runtime -- face model, logs, screenshots
+```
+
+## Tests
+
+A small, dependency-free test suite covers the command parser, the
+Assistant Lock password hashing, and the notes plugin:
+
+```
+.venv\Scripts\python -m unittest discover -s tests
 ```
 
 ## Troubleshooting

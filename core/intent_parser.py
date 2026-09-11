@@ -13,6 +13,18 @@ import re
 from config import WAKE_WORD, APPS
 
 
+def _has_word(raw: str, word: str) -> bool:
+    """True if `word` appears in `raw` as a whole word (not as a
+    substring of another word). Prevents "hey" matching "they", "date"
+    matching "update", "ram" matching "program", "mute" matching
+    "commute", etc."""
+    return re.search(rf"\b{re.escape(word)}\b", raw) is not None
+
+
+def _has_any_word(raw: str, words) -> bool:
+    return any(_has_word(raw, w) for w in words)
+
+
 def parse_command(text: str, plugin_triggers=None):
     raw = text.lower().strip()
 
@@ -31,7 +43,7 @@ def parse_command(text: str, plugin_triggers=None):
     if "cancel shutdown" in raw or "cancel restart" in raw:
         return {"intent": "cancel_shutdown"}
 
-    if any(word in raw for word in ["hello", "hi there", "hey jarvis", "hey"]):
+    if _has_any_word(raw, ["hello", "hi", "hey", "greetings", "good morning", "good afternoon", "good evening"]):
         return {"intent": "greet"}
 
     if any(phrase in raw for phrase in ["who are you", "what are you"]):
@@ -49,28 +61,28 @@ def parse_command(text: str, plugin_triggers=None):
     if "what time" in raw or raw.strip() == "time":
         return {"intent": "time"}
 
-    if "date" in raw or "what day" in raw:
+    if _has_word(raw, "date") or "what day" in raw or "what's today" in raw or raw.strip() in ("date", "day", "today"):
         return {"intent": "date"}
 
-    if any(word in raw for word in ["system status", "stats", "cpu", "memory", "ram", "battery"]):
+    if "system status" in raw or _has_any_word(raw, ["stats", "cpu", "memory", "ram", "battery"]):
         return {"intent": "stats"}
 
     if "screenshot" in raw:
         return {"intent": "screenshot"}
 
-    if "volume up" in raw or "louder" in raw:
+    if "volume up" in raw or _has_word(raw, "louder"):
         return {"intent": "volume_up"}
 
-    if "volume down" in raw or "quieter" in raw:
+    if "volume down" in raw or _has_word(raw, "quieter"):
         return {"intent": "volume_down"}
 
-    if "mute" in raw or "unmute" in raw:
+    if _has_any_word(raw, ["mute", "unmute"]):
         return {"intent": "mute"}
 
-    if "lock jarvis" in raw or "lock assistant" in raw:
+    if "lock jarvis" in raw or "lock assistant" in raw or "lock yourself" in raw:
         return {"intent": "assistant_lock"}
 
-    if raw.strip() == "lock" or "lock computer" in raw or "lock screen" in raw or "lock windows" in raw:
+    if raw.strip() == "lock" or any(p in raw for p in ["lock computer", "lock the computer", "lock screen", "lock windows"]):
         return {"intent": "lock"}
 
     if "shut down" in raw or "shutdown" in raw:
@@ -113,8 +125,13 @@ def parse_command(text: str, plugin_triggers=None):
     if url_match:
         return {"intent": "open_url", "arg": url_match.group(1)}
 
-    if raw.startswith("search for") or raw.startswith("search"):
-        query = raw.split("search for", 1)[-1].strip() if "search for" in raw else raw.split("search", 1)[-1].strip()
+    if raw.startswith("search for") or raw.startswith("search ") or raw.startswith("google "):
+        if "search for" in raw:
+            query = raw.split("search for", 1)[-1].strip()
+        elif raw.startswith("google "):
+            query = raw[len("google "):].strip()
+        else:
+            query = raw.split("search", 1)[-1].strip()
         if query:
             return {"intent": "search", "arg": query}
 

@@ -3,6 +3,7 @@ the action executor together. The GUI and the optional web dashboard
 both talk to a single instance of this class.
 """
 import json
+import re
 import threading
 import time
 
@@ -71,6 +72,7 @@ class JarvisAssistant:
         self.voice_enabled = True
         self.assistant_locked = False
         self.chat_history = self._load_chat_history()
+        self._history_lock = threading.Lock()
 
     def _on_speaking_change(self, speaking):
         self.on_state_change("speaking" if speaking else "idle")
@@ -111,14 +113,19 @@ class JarvisAssistant:
 
         add_log(source, text)
         low = text.lower().strip()
-        self.chat_history.append({"role": "user", "content": text})
+        with self._history_lock:
+            self.chat_history.append({"role": "user", "content": text})
 
-        if self.pending and any(w in low for w in ["confirm", "yes", "proceed"]):
+        # A pending dangerous action waits for an explicit yes/no. Match
+        # only a *whole* short affirmation/negation so a reply like "no
+        # problem, open notepad" can't accidentally cancel a shutdown, or
+        # "yes, tell me a joke" can't accidentally confirm one.
+        if self.pending and re.fullmatch(r"(yes|yep|yeah|confirm|proceed|do it|go ahead|ok|okay|sure)[.! ]*", low):
             result = self.executor.execute(self.pending, self.face.get_user(), confirmed=True)
             self.pending = None
             return self._finish(result)
 
-        if self.pending and any(w in low for w in ["cancel", "no", "stop"]):
+        if self.pending and re.fullmatch(r"(no|nope|cancel|stop|abort|never ?mind)[.! ]*", low):
             self.pending = None
             return self._finish({"success": True, "message": "Cancelled."})
 
@@ -161,8 +168,9 @@ class JarvisAssistant:
         message = result.get("message", "Done.")
         self.speaker.speak(message)
         add_log("action", message)
-        self.chat_history.append({"role": "assistant", "content": message})
-        self._save_chat_history()
+        with self._history_lock:
+            self.chat_history.append({"role": "assistant", "content": message})
+            self._save_chat_history()
         return result
 
     def voice_loop(self):
