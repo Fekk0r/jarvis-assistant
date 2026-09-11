@@ -149,8 +149,10 @@ suite (added). Everything else in the README checked out.
 **Fixes / hardening**
 - `core/intent_parser.py` — whole-word keyword matching (no more
   "update"→date, "program"→stats, "commute"→mute false positives).
-- `core/assistant.py` — strict whole-message yes/no confirmation for
-  dangerous actions; thread-safe chat history.
+- `core/confirmation.py` + `core/assistant.py` — strict whole-message
+  yes/no confirmation for dangerous actions, with the wake word
+  stripped so *spoken* confirmations ("jarvis confirm") work the same
+  as typed ones; thread-safe chat history.
 - `gui/main_window.py` — safe `QThread` lifetime (no concurrent sends,
   `deleteLater` on finish, Send button disabled while busy).
 - `main.py` — lazy imports; web dashboard optional; real "missing
@@ -167,7 +169,10 @@ suite (added). Everything else in the README checked out.
   "clear notes"; timestamped notes in `data/notes.txt`.
 
 **Tests**
-- `tests/` — 18 dependency-free unit tests covering the parser fixes,
-  password hashing (incl. legacy), and the notes plugin.
+- `tests/` — 32 dependency-free unit tests covering the parser fixes,
+  confirmation matching (incl. wake-word normalization), password
+  hashing (incl. legacy), and the notes plugin.
+- `.github/workflows/tests.yml` — runs the suite on every push to
+  `main` and every pull request (Python 3.10–3.12).
 
 Run them with: `python -m unittest discover -s tests`

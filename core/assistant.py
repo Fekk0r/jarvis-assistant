@@ -3,11 +3,11 @@ the action executor together. The GUI and the optional web dashboard
 both talk to a single instance of this class.
 """
 import json
-import re
 import threading
 import time
 
 from core.logging_utils import add_log
+from core.confirmation import is_affirm, is_deny
 from core.speaker import Speaker
 from core.face_auth import FaceAuthenticator
 from core.speech_listener import SpeechListener
@@ -116,16 +116,16 @@ class JarvisAssistant:
         with self._history_lock:
             self.chat_history.append({"role": "user", "content": text})
 
-        # A pending dangerous action waits for an explicit yes/no. Match
-        # only a *whole* short affirmation/negation so a reply like "no
-        # problem, open notepad" can't accidentally cancel a shutdown, or
-        # "yes, tell me a joke" can't accidentally confirm one.
-        if self.pending and re.fullmatch(r"(yes|yep|yeah|confirm|proceed|do it|go ahead|ok|okay|sure)[.! ]*", low):
+        # A pending dangerous action waits for an explicit yes/no. Only a
+        # whole short affirmation/negation counts (so "yes, tell me a joke"
+        # can't confirm a shutdown), and the wake word is stripped first so
+        # spoken replies ("jarvis confirm") work just like typed ones.
+        if self.pending and is_affirm(low):
             result = self.executor.execute(self.pending, self.face.get_user(), confirmed=True)
             self.pending = None
             return self._finish(result)
 
-        if self.pending and re.fullmatch(r"(no|nope|cancel|stop|abort|never ?mind)[.! ]*", low):
+        if self.pending and is_deny(low):
             self.pending = None
             return self._finish({"success": True, "message": "Cancelled."})
 
