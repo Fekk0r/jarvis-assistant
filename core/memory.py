@@ -87,6 +87,37 @@ CREATE TABLE IF NOT EXISTS reminders (
     created_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(due_at);
+
+CREATE TABLE IF NOT EXISTS schedules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    spec TEXT NOT NULL,        -- JSON: {"type":"interval","seconds":N} or {"type":"daily","time":"HH:MM","days":[...]}
+    intent_json TEXT NOT NULL, -- JSON of the parsed intent to run when due
+    next_due TEXT,
+    created_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS suggestions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT,                 -- 'automation' | 'fact' | 'skill'
+    text TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',  -- open | done | dismissed
+    created_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS documents (
+    path TEXT PRIMARY KEY,
+    mtime REAL,
+    size INTEGER,
+    indexed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS chunks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    doc_path TEXT NOT NULL,
+    idx INTEGER NOT NULL,
+    text TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_path);
 """
 
 
@@ -487,3 +518,203 @@ class MemoryStore:
                 return cur.rowcount
             finally:
                 conn.close()
+
+    # ---------------------------------------------------------- schedules
+    def add_schedule(self, spec: dict, intent_data: dict, next_due: str) -> int:
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                cur = conn.execute(
+                    "INSERT INTO schedules (spec, intent_json, next_due, created_at) VALUES (?, ?, ?, ?)",
+                    (json.dumps(spec), json.dumps(intent_data), next_due, _now()),
+                )
+                conn.commit()
+                return cur.lastrowid
+            finally:
+                conn.close()
+
+    def list_schedules(self):
+        conn = self._connect()
+        try:
+            rows = conn.execute("SELECT * FROM schedules ORDER BY id").fetchall()
+            out = []
+            for r in rows:
+                d = dict(r)
+                d["spec"] = json.loads(d["spec"]) if d["spec"] else {}
+                d["intent_data"] = json.loads(d["intent_json"]) if d["intent_json"] else {}
+                out.append(d)
+            return out
+        finally:
+            conn.close()
+
+    def due_schedules(self, now_iso: str):
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM schedules WHERE next_due IS NOT NULL AND next_due <= ? ORDER BY next_due",
+                (now_iso,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    def update_schedule_next_due(self, schedule_id: int, next_due: str) -> None:
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                conn.execute("UPDATE schedules SET next_due = ? WHERE id = ?", (next_due, int(schedule_id)))
+                conn.commit()
+            finally:
+                conn.close()
+
+    def remove_schedule(self, schedule_id: int) -> bool:
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                cur = conn.execute("DELETE FROM schedules WHERE id = ?", (int(schedule_id),))
+                conn.commit()
+                return cur.rowcount > 0
+            finally:
+                conn.close()
+
+    # -------------------------------------------------------- suggestions
+    def add_suggestion(self, kind: str, text: str) -> int:
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                cur = conn.execute(
+                    "INSERT INTO suggestions (kind, text, status, created_at) VALUES (?, ?, 'open', ?)",
+                    (kind, text, _now()),
+                )
+                conn.commit()
+                return cur.lastrowid
+            finally:
+                conn.close()
+
+    def list_suggestions(self, status: str = "open"):
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM suggestions WHERE status = ? ORDER BY id DESC", (status,)
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    def set_suggestion_status(self, suggestion_id: int, status: str) -> None:
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                conn.execute("UPDATE suggestions SET status = ? WHERE id = ?", (status, int(suggestion_id)))
+                conn.commit()
+            finally:
+                conn.close()
+
+    def suggestion_exists(self, kind: str, text_prefix: str) -> bool:
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT 1 FROM suggestions WHERE kind = ? AND text LIKE ? LIMIT 1",
+                (kind, f"{text_prefix}%"),
+            ).fetchone()
+            return row is not None
+        finally:
+            conn.close()
+
+    def episode_counts(self):
+        """{category: count} over all episodes, for pattern detection."""
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT category, COUNT(*) AS c FROM episodes GROUP BY category ORDER BY c DESC"
+            ).fetchall()
+            return {r["category"] or "unknown": r["c"] for r in rows}
+        finally:
+            conn.close()
+
+    # ---------------------------------------------------------- documents
+    def get_document(self, path: str):
+        conn = self._connect()
+        try:
+            row = conn.execute("SELECT * FROM documents WHERE path = ?", (str(path),)).fetchone()
+            return dict(row) if row else None
+        finally:
+            conn.close()
+
+    def upsert_document(self, path: str, mtime: float, size: int, chunk_texts: list,
+                        embedder=None) -> None:
+        """Replace a document's chunks atomically. Embeds each chunk
+        (best-effort) if an embedder is provided."""
+        path = str(path)
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                conn.execute("DELETE FROM chunks WHERE doc_path = ?", (path,))
+                conn.execute("DELETE FROM embeddings WHERE kind = 'chunk' AND ref IN "
+                             "(SELECT CAST(id AS TEXT) FROM chunks WHERE doc_path = ?)", (path,))
+                for idx, text in enumerate(chunk_texts):
+                    cur = conn.execute(
+                        "INSERT INTO chunks (doc_path, idx, text) VALUES (?, ?, ?)",
+                        (path, idx, text),
+                    )
+                    chunk_id = cur.lastrowid
+                    if embedder is not None:
+                        try:
+                            vec = embedder.embed(text)
+                        except Exception:
+                            vec = None
+                        if vec:
+                            conn.execute(
+                                "INSERT OR REPLACE INTO embeddings (kind, ref, vector) VALUES ('chunk', ?, ?)",
+                                (str(chunk_id), json.dumps(vec)),
+                            )
+                conn.execute(
+                    "INSERT OR REPLACE INTO documents (path, mtime, size, indexed_at) VALUES (?, ?, ?, ?)",
+                    (path, float(mtime), int(size), _now()),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def all_chunk_embeddings(self):
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT e.ref, e.vector FROM embeddings e WHERE e.kind = 'chunk'"
+            ).fetchall()
+            return [(r["ref"], r["vector"]) for r in rows]
+        finally:
+            conn.close()
+
+    def get_chunks(self, chunk_ids: list):
+        if not chunk_ids:
+            return []
+        conn = self._connect()
+        try:
+            ids = ",".join(str(int(i)) for i in chunk_ids)
+            rows = conn.execute(
+                f"SELECT id, doc_path, idx, text FROM chunks WHERE id IN ({ids})"
+            ).fetchall()
+            by_id = {r["id"]: dict(r) for r in rows}
+            return [by_id[int(i)] for i in chunk_ids if int(i) in by_id]
+        finally:
+            conn.close()
+
+    def search_chunks(self, query: str, limit: int = 5):
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT id, doc_path, idx, text FROM chunks WHERE text LIKE ? LIMIT ?",
+                (f"%{query}%", limit),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    def document_count(self):
+        conn = self._connect()
+        try:
+            row = conn.execute("SELECT COUNT(*) AS c FROM documents").fetchone()
+            return row["c"]
+        finally:
+            conn.close()

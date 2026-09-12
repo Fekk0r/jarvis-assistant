@@ -5,6 +5,7 @@ both talk to a single instance of this class.
 import json
 import threading
 import time
+from pathlib import Path
 
 from core.logging_utils import add_log
 from core.confirmation import is_affirm, is_deny
@@ -18,6 +19,9 @@ from core.file_search import FileIndex
 from core.memory import MemoryStore
 from core.skill_manager import SkillManager
 from core.reminders import ReminderManager
+from core.knowledge import KnowledgeBase
+from core.automation import AutomationManager
+from core.evolution import EvolutionEngine
 from core import llm_reasoner
 import config
 
@@ -31,6 +35,8 @@ KNOWN_INTENTS = [
     "remember_fact", "recall_fact", "forget_fact", "recent_episodes",
     "list_skills", "read_screen",
     "remind", "timer", "list_reminders", "cancel_reminder", "cancel_all_reminders",
+    "schedule", "list_schedules", "cancel_schedule",
+    "ask_documents", "analyze_activity", "list_suggestions",
 ]
 
 
@@ -97,6 +103,38 @@ class JarvisAssistant:
             reminders=self.reminders,
         )
 
+        # RAG over local files (reuses the memory embedder, if any).
+        home = Path(config.BASE_DIR).home()
+        self.knowledge = KnowledgeBase(
+            folders=[home / f for f in config.KNOWLEDGE_FOLDERS],
+            memory=self.memory,
+            embedder=getattr(self.memory, "embedder", None),
+            chunk_size=config.KNOWLEDGE_CHUNK_SIZE,
+            chunk_overlap=config.KNOWLEDGE_CHUNK_OVERLAP,
+        )
+        self.executor.knowledge = self.knowledge
+
+        # Scheduled automations fire stored intents when due.
+        self.automation = AutomationManager(
+            self.memory,
+            runner=lambda intent_data: self.executor.execute(intent_data, "schedule", confirmed=False),
+            dangerous=config.DANGEROUS_INTENTS,
+            poll_seconds=config.SCHEDULE_POLL_SECONDS,
+        )
+        self.executor.automation = self.automation
+
+        # Self-evolution: repeated activity -> suggestions + auto-authored
+        # skills (through the same pipeline).
+        self.evolution = EvolutionEngine(
+            self.memory,
+            llm=llm_reasoner if config.USE_LLM_FALLBACK else None,
+            skill_manager=self.skill_manager,
+            enabled=config.EVOLUTION_ENABLED,
+            threshold=config.PATTERN_THRESHOLD,
+            auto_install=config.EVOLUTION_AUTO_INSTALL,
+        )
+        self.executor.evolution = self.evolution
+
         self.pending = None
         self.voice_enabled = True
         self.assistant_locked = False
@@ -130,6 +168,9 @@ class JarvisAssistant:
         self.face.start()
         threading.Thread(target=self.voice_loop, daemon=True).start()
         self.reminders.start()
+        self.automation.start()
+        # First-time file index can be slow; do it off the main thread.
+        threading.Thread(target=self._index_knowledge, daemon=True).start()
 
         if config.PUSH_TO_TALK_ENABLED:
             try:
@@ -157,6 +198,17 @@ class JarvisAssistant:
             self.memory.log_episode(summary, category=category)
         except Exception as e:
             add_log("memory", f"episode log failed: {e}")
+        # Feed the self-evolution loop (cheap path; authoring is deferred).
+        try:
+            self.evolution.maybe_evolve(category, summary)
+        except Exception as e:
+            add_log("evolution", f"maybe_evolve failed: {e}")
+
+    def _index_knowledge(self):
+        try:
+            self.knowledge.index_files()
+        except Exception as e:
+            add_log("knowledge", f"initial indexing failed: {e}")
 
     def _on_reminder_due(self, text, reminder):
         self.speaker.speak(f"Reminder: {text}")

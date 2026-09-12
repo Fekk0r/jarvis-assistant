@@ -88,6 +88,21 @@ ENABLE_TRAY = True                 # system-tray icon with a quick menu
 PUSH_TO_TALK_ENABLED = False       # hold a hotkey to talk instead of wake word
 PUSH_TO_TALK_HOTKEY = "ctrl+alt+j"
 
+# --- proactive & self-evolution (Phase 4) ---
+EVOLUTION_ENABLED = True           # watch repeated activity and propose/author skills
+PATTERN_THRESHOLD = 5              # repeats before a pattern triggers a suggestion
+EVOLUTION_AUTO_INSTALL = True      # author + install skills automatically (through the pipeline)
+EVOLUTION_MAX_EPISODE_SAMPLES = 3  # recent episodes used to describe a pattern to the LLM
+
+# --- RAG over local files (fully offline) ---
+KNOWLEDGE_FOLDERS = ["Desktop", "Documents", "Downloads"]  # relative to home
+KNOWLEDGE_CHUNK_SIZE = 1200
+KNOWLEDGE_CHUNK_OVERLAP = 150
+RAG_TOP_K = 4
+
+# --- scheduled automations ---
+SCHEDULE_POLL_SECONDS = 30
+
 # --- file search ---
 FILE_INDEX_REFRESH_SECONDS = 600
 FILE_SEARCH_FOLDERS = ["Desktop", "Documents", "Downloads", "Pictures"]
@@ -120,6 +135,7 @@ PRIVILEGED_INTENTS = {
     "shutdown", "restart", "open_app", "screenshot", "stats", "read_screen",
     "window", "list_windows", "file_search",
     "generate_plugin", "approve_plugin", "reject_plugin",
+    "schedule", "list_schedules", "cancel_schedule",
 }
 DANGEROUS_INTENTS = {"shutdown", "restart"}
 

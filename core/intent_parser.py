@@ -148,6 +148,38 @@ def parse_command(text: str, plugin_triggers=None):
     if remind_match:
         return {"intent": "remind", "arg": remind_match.group(1).strip()}
 
+    # --- scheduled automations (recurring) ---
+    schedule_match = re.match(
+        r"every\s+(?:weekdays?|weekends?|weekday|weekend|daily|day|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun|\d+\s*(?:seconds?|minutes?|hours?)|hour)\b",
+        raw, re.IGNORECASE)
+    if schedule_match:
+        return {"intent": "schedule", "arg": raw}
+
+    if any(p in raw for p in ["list schedules", "show schedules", "list automations", "show automations"]):
+        return {"intent": "list_schedules"}
+
+    cancel_sched = re.match(r"(?:cancel|delete|remove) (?:schedule|automation) (.+)", raw)
+    if cancel_sched:
+        return {"intent": "cancel_schedule", "arg": cancel_sched.group(1).strip()}
+
+    # --- RAG over local documents ---
+    doc_match = re.match(r"(?:search|look in) my (?:files|documents|docs|notes) for (.+)", raw)
+    if doc_match:
+        return {"intent": "ask_documents", "arg": doc_match.group(1).strip()}
+
+    doc_ask = re.match(r"what does my (.+?) say(?: about (.+))?", raw)
+    if doc_ask:
+        target = doc_ask.group(1).strip()
+        topic = (doc_ask.group(2) or "").strip()
+        query = f"{target} {topic}".strip()
+        return {"intent": "ask_documents", "arg": query}
+
+    # --- self-evolution / suggestions ---
+    if any(p in raw for p in ["analyze my activity", "what patterns do you see", "what should i automate", "self improve", "evolve", "any suggestions", "do you have any suggestions", "what suggestions", "list suggestions"]):
+        if any(p in raw for p in ["any suggestions", "do you have any suggestions", "what suggestions", "list suggestions"]):
+            return {"intent": "list_suggestions"}
+        return {"intent": "analyze_activity"}
+
     # --- plugin / self-learning management ---
     learn_match = re.match(r"(?:learn to|create a (?:plugin|skill) (?:that|to)) (.+)", raw)
     if learn_match:

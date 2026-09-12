@@ -95,15 +95,16 @@ concurrently:
   tray), `core/hotkey.py` (push-to-talk), `core/screen.py` (capture +
   local OCR). Remaining: OS backend abstraction (Windows first) and
   multi-monitor/window-targeted capture.
-- **Phase 3 — capabilities as skills: mostly done.** `core/reminders.py`
-  (timers/reminders scheduler + natural-language time parsing),
-  `plugins/media.py` (ffmpeg clip extraction), `plugins/mail.py` (IMAP
-  unread summary, stdlib), `plugins/obs_control.py` (obs-websocket).
-  Remaining: YouTube upload, and letting the *agent* write some of these
-  end-to-end as the proof of the self-coding loop.
-- **Phase 4 — proactive:** semantic memory over episodes (pattern
-  detection), RAG over local files, scheduled automations,
-  self-optimization.
+- **Phase 3 — capabilities as skills: DONE.** `core/reminders.py`
+  (timers/reminders + natural-language time parsing), `plugins/media.py`
+  (ffmpeg clip extraction), `plugins/mail.py` (IMAP unread summary,
+  stdlib), `plugins/obs_control.py` (obs-websocket), `plugins/youtube.py`
+  (device-flow OAuth + resumable upload via the free YouTube Data API).
+- **Phase 4 — proactive: DONE (first pass).** `core/knowledge.py` (RAG
+  over local files: text/pdf/docx, chunking, semantic + keyword
+  retrieval), `core/automation.py` (recurring schedules that fire stored
+  intents), `core/evolution.py` (episode pattern detection → suggestions
+  → LLM-authored skills through the pipeline, fully automatic).
 
 ## Built so far (this branch)
 
@@ -121,6 +122,10 @@ concurrently:
 | `plugins/media.py` | ffmpeg clip extraction (local, declares files+shell) |
 | `plugins/mail.py` | IMAP unread-mail summary (stdlib, read-only) |
 | `plugins/obs_control.py` | OBS scene/stream/record control via obs-websocket |
+| `plugins/youtube.py` | YouTube upload (device-flow OAuth + resumable upload) |
+| `core/knowledge.py` | RAG over local files (txt/md/pdf/docx, chunking, embeddings) |
+| `core/automation.py` | recurring schedules (daily/weekly/interval) that fire intents |
+| `core/evolution.py` | episode pattern detection → suggestions → auto-authored skills |
 
 Powerful plugins (files/shell/network/screen) are face-gated at runtime,
 mirroring the privileged built-in intents.
@@ -137,3 +142,6 @@ to an offline fallback.
   that declare `PERMISSIONS = ["network", ...]`.
 - **Full system access** is the goal, but every action lands in an
   always-on audit log (for debugging and trust, not gating).
+- **Scheduled automations** are authorized at *creation* time (the
+  `schedule` intent is face-gated); firing is then pre-authorized. The
+  `DANGEROUS_INTENTS` (shutdown/restart) are never auto-fired.

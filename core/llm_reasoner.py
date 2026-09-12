@@ -118,6 +118,31 @@ def chat_reply(text: str, model=DEFAULT_MODEL, history=None, source="ui"):
     return reply or "I couldn't reach the local language model. Is Ollama running?"
 
 
+def answer_with_context(question: str, chunks, model=DEFAULT_MODEL, timeout=45):
+    """Grounded answer over retrieved document chunks. `chunks` is a list
+    of (text, path). Returns None if the LLM is unreachable."""
+    if not chunks:
+        return None
+    context = "\n\n".join(
+        f"[{i + 1}] (file: {path})\n{text}" for i, (text, path) in enumerate(chunks)
+    )
+    system_prompt = (
+        "You are Jarvis, answering questions about the user's own local files. "
+        "Use ONLY the provided excerpts. Cite the file in parentheses where "
+        "relevant. If the excerpts don't answer the question, say so plainly "
+        "instead of guessing."
+    )
+    reply = _chat(
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"Excerpts:\n{context}\n\nQuestion: {question}"},
+        ],
+        model=model,
+        timeout=timeout,
+    )
+    return reply
+
+
 def generate_plugin(description: str, template: str, model=DEFAULT_MODEL):
     """'Self-evolving' plugin drafting: asks the LLM to write a new
     plugin file implementing `description`, following `template`'s

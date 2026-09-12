@@ -76,6 +76,15 @@ across modules and wired into a proper GUI instead of one big script.
 - Mail skill: "check my mail" (IMAP app password, read-only, stdlib)
 - OBS skill: "start streaming" / "switch scene to `<name>`" (local
   obs-websocket)
+- YouTube skill: "upload `<file>` to youtube" (free YouTube Data API with
+  your own OAuth app; device-code sign-in, token cached)
+- Ask your own files (RAG): "search my files for `<topic>`" / "what does
+  my `<file>` say about `<thing>`" (local embeddings + local LLM)
+- Scheduled automations: "every weekday at 8am open my calendar" /
+  "every 30 minutes check my mail" / "list schedules"
+- Self-evolution: repeated activity is detected and (with the LLM) a new
+  skill is authored, trialed, and installed automatically; "analyze my
+  activity" / "any suggestions" to inspect
 - Optional local web dashboard at http://127.0.0.1:8000
 - Everything stays on your machine -- no telemetry, no cloud accounts
 

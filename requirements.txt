@@ -19,3 +19,6 @@ keyboard>=0.13  # optional: push-to-talk global hotkey (Windows works out of the
 # winsdk>=1.0
 # Optional, only needed for the OBS control plugin (plugins/obs_control.py):
 # websocket-client>=1.7
+# Optional, only needed to search inside .pdf / .docx files (core/knowledge.py):
+# pypdf>=4.0
+# python-docx>=1.1

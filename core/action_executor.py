@@ -30,7 +30,8 @@ except ImportError:
 
 class ActionExecutor:
     def __init__(self, data_dir, apps, file_index, plugin_loader, llm_reasoner, config,
-                 memory=None, skill_manager=None, reminders=None):
+                 memory=None, skill_manager=None, reminders=None,
+                 knowledge=None, automation=None, evolution=None):
         self.data_dir = data_dir
         self.apps = apps
         self.file_index = file_index
@@ -40,6 +41,9 @@ class ActionExecutor:
         self.memory = memory
         self.skill_manager = skill_manager
         self.reminders = reminders
+        self.knowledge = knowledge
+        self.automation = automation
+        self.evolution = evolution
         self.screenshot_dir = data_dir / "screenshots"
         self.screenshot_dir.mkdir(exist_ok=True)
 
@@ -324,6 +328,95 @@ class ActionExecutor:
             return {"success": False, "message": "Reminders aren't available."}
         n = self.reminders.clear()
         return {"success": True, "message": f"Cleared {n} reminder(s)."}
+
+    # ---- RAG over local documents ----
+    def _do_ask_documents(self, arg, user, data):
+        if self.knowledge is None:
+            return {"success": False, "message": "Document search isn't available."}
+        question = str(arg).strip()
+        chunks = self.knowledge.query(question, top_k=self.config.RAG_TOP_K)
+        if not chunks:
+            return {"success": False, "message":
+                    "I couldn't find anything about that in your files. "
+                    "Try putting the file in Desktop/Documents/Downloads."}
+
+        # Grounded answer via the local LLM when available.
+        if self.llm is not None and hasattr(self.llm, "answer_with_context"):
+            answer = self.llm.answer_with_context(
+                question, [(text, path) for text, path, _sim in chunks],
+                model=self.config.OLLAMA_MODEL)
+            if answer:
+                return {"success": True, "message": answer}
+
+        # No LLM: return the top snippets with their file paths.
+        lines = []
+        for text, path, sim in chunks[:2]:
+            snippet = " ".join(text.split())[:280]
+            name = path.replace("\\", "/").split("/")[-1]
+            lines.append(f"{snippet}... ({name})")
+        return {"success": True, "message": "Found: " + " | ".join(lines)}
+
+    # ---- scheduled automations ----
+    def _do_schedule(self, arg, user, data):
+        if self.automation is None:
+            return {"success": False, "message": "Automations aren't available."}
+        from core.automation import parse_schedule
+        from core.intent_parser import parse_command
+        try:
+            spec, command_text = parse_schedule(str(arg))
+        except ValueError as e:
+            return {"success": False, "message": str(e)}
+        intent_data = parse_command(command_text)
+        if intent_data.get("intent") in ("unknown", None, "chat"):
+            return {"success": False, "message": f"I don't know how to do '{command_text}' yet."}
+        self.automation.add(spec, intent_data)
+        return {"success": True, "message": f"Scheduled: {command_text}."}
+
+    def _do_list_schedules(self, arg, user, data):
+        if self.automation is None:
+            return {"success": False, "message": "Automations aren't available."}
+        items = self.automation.list()
+        if not items:
+            return {"success": True, "message": "No automations scheduled."}
+        lines = []
+        for s in items:
+            spec = s["spec"]
+            intent = s["intent_data"].get("intent", "?")
+            if spec.get("type") == "interval":
+                when = f"every {spec.get('seconds', 0)}s"
+            else:
+                when = f"{spec.get('time', '?')} on {spec.get('days', [])}"
+            lines.append(f"#{s['id']} {when} -> {intent}")
+        return {"success": True, "message": "Automations: " + " | ".join(lines)}
+
+    def _do_cancel_schedule(self, arg, user, data):
+        if self.automation is None:
+            return {"success": False, "message": "Automations aren't available."}
+        if self.automation.cancel(str(arg).strip()):
+            return {"success": True, "message": "Automation cancelled."}
+        return {"success": True, "message": f"No automation matching '{arg}' found."}
+
+    # ---- self-evolution ----
+    def _do_analyze_activity(self, arg, user, data):
+        if self.evolution is None:
+            return {"success": False, "message": "Self-evolution isn't available."}
+        patterns = self.evolution.patterns()
+        if not patterns:
+            return {"success": True, "message":
+                    "No clear patterns yet. Keep using me and I'll look for things to automate."}
+        top = ", ".join(f"'{cat}' ({n}x)" for cat, n in patterns[:5])
+        created = self.evolution.propose()
+        return {"success": True, "message":
+                f"I noticed: {top}. {created} suggestion(s) recorded -- say 'any suggestions' to see them."}
+
+    def _do_list_suggestions(self, arg, user, data):
+        if self.memory is None:
+            return {"success": False, "message": "Suggestions aren't available."}
+        suggestions = self.memory.list_suggestions()
+        if not suggestions:
+            return {"success": True, "message": "No suggestions yet. Keep using me -- I'll find things to improve."}
+        lines = [f"#{s['id']} {s['text']}" for s in suggestions[:8]]
+        return {"success": True, "message": "Suggestions: " + " | ".join(lines)}
 
     # ---- screen reading (local OCR) ----
     def _do_read_screen(self, arg, user, data):

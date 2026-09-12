@@ -88,6 +88,33 @@ class TestParser(unittest.TestCase):
         # ("what are you" is a substring of "your").
         self.assertEqual(parse_command("what are your skills")["intent"], "list_skills")
 
+    def test_schedule_intent(self):
+        self.assertEqual(parse_command("every weekday at 8am open my calendar")["intent"], "schedule")
+        self.assertEqual(parse_command("every 30 minutes check my mail")["intent"], "schedule")
+
+    def test_list_and_cancel_schedules(self):
+        self.assertEqual(parse_command("list schedules")["intent"], "list_schedules")
+        self.assertEqual(parse_command("cancel schedule 3")["intent"], "cancel_schedule")
+
+    def test_ask_documents(self):
+        self.assertEqual(parse_command("search my files for lease")["intent"], "ask_documents")
+        result = parse_command("what does my lease say about pets")
+        self.assertEqual(result["intent"], "ask_documents")
+        self.assertIn("pets", result["arg"])
+
+    def test_ask_documents_wins_over_web_search(self):
+        # "search my files for X" must not fall through to web search.
+        self.assertEqual(parse_command("search my files for budget")["intent"], "ask_documents")
+
+    def test_evolution_intents(self):
+        self.assertEqual(parse_command("analyze my activity")["intent"], "analyze_activity")
+        self.assertEqual(parse_command("any suggestions")["intent"], "list_suggestions")
+        self.assertEqual(parse_command("what patterns do you see")["intent"], "analyze_activity")
+
+    def test_everything_else_not_schedule(self):
+        # "everything is fine" is not a schedule (no recognized keyword).
+        self.assertNotEqual(parse_command("everything is fine")["intent"], "schedule")
+
 
 if __name__ == "__main__":
     unittest.main()
