@@ -15,7 +15,10 @@ parser regardless.
 """
 import json
 
-import requests
+try:
+    import requests
+except ImportError:
+    requests = None
 
 import config
 from core.logging_utils import add_log
@@ -28,6 +31,9 @@ TIMEOUT = 20
 
 
 def _chat(messages, model=DEFAULT_MODEL, timeout=TIMEOUT):
+    if requests is None:
+        add_log("llm", "requests not installed; LLM calls unavailable.")
+        return None
     try:
         resp = requests.post(
             OLLAMA_URL,

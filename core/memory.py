@@ -79,6 +79,14 @@ CREATE TABLE IF NOT EXISTS embeddings (
     vector TEXT NOT NULL,                  -- JSON list of floats
     PRIMARY KEY (kind, ref)
 );
+
+CREATE TABLE IF NOT EXISTS reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    due_at TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(due_at);
 """
 
 
@@ -421,3 +429,61 @@ class MemoryStore:
             return [dict(r) for r in rows]
         finally:
             conn.close()
+
+    # ---------------------------------------------------------- reminders
+    def add_reminder(self, text: str, due_at: str) -> int:
+        """Schedule a reminder. `due_at` is an ISO datetime string
+        (same format everywhere, so lexicographic == chronological)."""
+        if not text or not text.strip():
+            raise ValueError("reminder text cannot be empty")
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                cur = conn.execute(
+                    "INSERT INTO reminders (due_at, text, created_at) VALUES (?, ?, ?)",
+                    (due_at, text.strip(), _now()),
+                )
+                conn.commit()
+                return cur.lastrowid
+            finally:
+                conn.close()
+
+    def list_reminders(self):
+        conn = self._connect()
+        try:
+            rows = conn.execute("SELECT * FROM reminders ORDER BY due_at").fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    def due_reminders(self, now_iso: str):
+        """Reminders whose due_at is at or before now (ISO strings compare
+        chronologically when the format is identical)."""
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM reminders WHERE due_at <= ? ORDER BY due_at", (now_iso,)
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    def remove_reminder(self, reminder_id: int) -> bool:
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                cur = conn.execute("DELETE FROM reminders WHERE id = ?", (int(reminder_id),))
+                conn.commit()
+                return cur.rowcount > 0
+            finally:
+                conn.close()
+
+    def clear_reminders(self) -> int:
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                cur = conn.execute("DELETE FROM reminders")
+                conn.commit()
+                return cur.rowcount
+            finally:
+                conn.close()

@@ -23,7 +23,7 @@ automated pipeline. Levels of maturity for that pipeline:
 |---|------|----------------------------|
 | 0 | Draft only *(today)* | LLM writes a plugin to `plugins/pending/`, human reads it |
 | 1 | Draft + verify | + static scan (AST: `subprocess`, file/network access), auto-generated unit tests must pass |
-| 2 | Sandbox trial | + run the skill in an isolated, dry-run jail with timeouts |
+| 2 | Smoke trial | + run the skill once in a subprocess (temp cwd, hard timeout, smoke assertions). A *trial*, not an OS sandbox |
 | 3 | Auto-install + rollback | + install, monitor, auto-revert on first failure |
 | 4 | Full auto *(target)* | + provenance check, permission manifest, audit log, silent notification |
 
@@ -87,17 +87,20 @@ concurrently:
 ## Capabilities roadmap (Windows-first)
 
 - **Phase 1 — backbone: DONE.** `core/memory.py` (SQLite facts/episodes/
-  preferences + skill registry), `core/skill_manager.py` (scan → trial →
-  install → rollback pipeline honoring `AUTONOMY_LEVEL` 0–4), permission
-  manifest in `core/plugin_loader.py`, and `core/embeddings.py` +
-  semantic search over memory.
+  preferences/reminders + skill registry), `core/skill_manager.py` (scan
+  → trial → install → rollback pipeline honoring `AUTONOMY_LEVEL` 0–4),
+  permission manifest in `core/plugin_loader.py`, and
+  `core/embeddings.py` + semantic search over memory.
 - **Phase 2 — system integration: mostly done.** `gui/tray.py` (system
   tray), `core/hotkey.py` (push-to-talk), `core/screen.py` (capture +
   local OCR). Remaining: OS backend abstraction (Windows first) and
   multi-monitor/window-targeted capture.
-- **Phase 3 — capabilities as skills:** mail summary, timers/reminders,
-  ffmpeg clip editing, OBS control, YouTube upload — ideally several
-  written *by the agent itself* as the proof of the loop.
+- **Phase 3 — capabilities as skills: mostly done.** `core/reminders.py`
+  (timers/reminders scheduler + natural-language time parsing),
+  `plugins/media.py` (ffmpeg clip extraction), `plugins/mail.py` (IMAP
+  unread summary, stdlib), `plugins/obs_control.py` (obs-websocket).
+  Remaining: YouTube upload, and letting the *agent* write some of these
+  end-to-end as the proof of the self-coding loop.
 - **Phase 4 — proactive:** semantic memory over episodes (pattern
   detection), RAG over local files, scheduled automations,
   self-optimization.
@@ -114,6 +117,13 @@ concurrently:
 | `gui/tray.py` | programmatic-orb tray icon: show/mute/lock/quit |
 | `core/hotkey.py` | push-to-talk global hotkey (`keyboard`) |
 | `core/screen.py` | screen capture + OCR (Windows OCR → Ollama vision fallback) |
+| `core/reminders.py` | timers/reminders scheduler + natural-language time parser |
+| `plugins/media.py` | ffmpeg clip extraction (local, declares files+shell) |
+| `plugins/mail.py` | IMAP unread-mail summary (stdlib, read-only) |
+| `plugins/obs_control.py` | OBS scene/stream/record control via obs-websocket |
+
+Powerful plugins (files/shell/network/screen) are face-gated at runtime,
+mirroring the privileged built-in intents.
 
 All of it is local-and-free by default (`config.OLLAMA_HOST`), with no
 paid API keys anywhere; every network-capable piece degrades gracefully

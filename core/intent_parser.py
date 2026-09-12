@@ -46,7 +46,9 @@ def parse_command(text: str, plugin_triggers=None):
     if _has_any_word(raw, ["hello", "hi", "hey", "greetings", "good morning", "good afternoon", "good evening"]):
         return {"intent": "greet"}
 
-    if any(phrase in raw for phrase in ["who are you", "what are you"]):
+    # "what are you" needs a word boundary so it doesn't swallow
+    # "what are your skills" (that's a list_skills query).
+    if "who are you" in raw or re.search(r"\bwhat are you\b", raw):
         return {"intent": "identity"}
 
     if "what can you do" in raw or "what do you do" in raw:
@@ -120,12 +122,31 @@ def parse_command(text: str, plugin_triggers=None):
     if forget_match:
         return {"intent": "forget_fact", "arg": forget_match.group(1).strip()}
 
-    if raw.strip() in ("list skills", "what skills do you have", "list your skills"):
+    if any(p in raw for p in ["list skills", "what skills do you have", "list your skills", "what are your skills", "show skills"]):
         return {"intent": "list_skills"}
 
     recall_match = re.match(r"(?:what is|what's|whats|what are|do you remember|recall) (.+)", raw)
     if recall_match:
         return {"intent": "recall_fact", "arg": recall_match.group(1).strip()}
+
+    # --- reminders / timers ---
+    if any(p in raw for p in ["list reminders", "show reminders", "list timers", "show timers"]):
+        return {"intent": "list_reminders"}
+
+    cancel_match = re.match(r"(?:cancel|delete|remove) (?:reminder|timer|the reminder) (.+)", raw)
+    if cancel_match:
+        return {"intent": "cancel_reminder", "arg": cancel_match.group(1).strip()}
+
+    if raw.strip() in ("cancel all reminders", "clear reminders", "clear all reminders"):
+        return {"intent": "cancel_all_reminders"}
+
+    timer_match = re.match(r"(?:set )?a timer (?:for )?(.+)", raw)
+    if timer_match:
+        return {"intent": "timer", "arg": timer_match.group(1).strip()}
+
+    remind_match = re.match(r"remind me (?:to|that|about|in|at|on)? ?(.+)", raw)
+    if remind_match:
+        return {"intent": "remind", "arg": remind_match.group(1).strip()}
 
     # --- plugin / self-learning management ---
     learn_match = re.match(r"(?:learn to|create a (?:plugin|skill) (?:that|to)) (.+)", raw)

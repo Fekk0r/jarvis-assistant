@@ -59,14 +59,23 @@ across modules and wired into a proper GUI instead of one big script.
 - Long-term memory: "remember the wifi password is hunter2", "what is
   the wifi password", "what did we do" -- SQLite facts/episodes/
   preferences with local semantic search (Ollama `nomic-embed-text`)
+- Timers & reminders: "remind me to call mom in 10 minutes", "set a
+  timer for 5 minutes", "list reminders", "cancel reminder ..."
+  (persisted in the memory DB; speaks when they come due)
 - Open-source skills & models from GitHub / Hugging Face, pinned by
   provenance (origin + ref + sha256) in the skill registry
+- Powerful skills (anything using files/shell/network/screen) require
+  face auth before they run -- same gate as the built-in system actions
 - Screen reading: "what's on my screen" (local OCR -- Windows OCR, or
   a local vision model via Ollama `llava` as fallback)
 - System tray icon (show/mute/lock/quit) and optional push-to-talk
   hotkey (`ctrl+alt+j`, see `PUSH_TO_TALK_ENABLED`)
 - Built-in notes skill: say "take a note: buy milk" / "read my notes" /
   "clear notes" (stored in `data/notes.txt`)
+- Media skill: "cut clip `<name>` from 00:10 to 00:30" (local ffmpeg)
+- Mail skill: "check my mail" (IMAP app password, read-only, stdlib)
+- OBS skill: "start streaming" / "switch scene to `<name>`" (local
+  obs-websocket)
 - Optional local web dashboard at http://127.0.0.1:8000
 - Everything stays on your machine -- no telemetry, no cloud accounts
 

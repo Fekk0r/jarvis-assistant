@@ -23,6 +23,7 @@ source, ref, and sha256 in the registry.
 import ast
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -269,16 +270,25 @@ class SkillManager:
     # ------------------------------------------------------------ plumbing
     def run_trial(self, name, code):
         """Run the skill once in a subprocess with a timeout and smoke
-        assertions. Returns {'ok': bool, 'error': str}."""
+        assertions. Returns {'ok': bool, 'error': str}.
+
+        NOTE: this is a smoke *trial*, not an OS-level sandbox -- the
+        subprocess still has the user's permissions. Mitigations in
+        effect: a dedicated temp cwd (relative file writes stay inside
+        it), a hard timeout, and the origin policy that already blocks
+        network/shell for LLM-generated code. OS-level isolation
+        (Windows Sandbox / restricted token) is the documented future
+        hardening."""
+        trial_dir = tempfile.mkdtemp(prefix=f"jarvis_trial_{safe_name(name)}_")
         try:
-            fd, path = tempfile.mkstemp(suffix=".py", prefix=f"jarvis_trial_{safe_name(name)}_")
-            with open(fd, "w", encoding="utf-8") as f:
-                f.write(code)
+            path = Path(trial_dir) / "skill.py"
+            path.write_text(code, encoding="utf-8")
+            env = {**os.environ, "JARVIS_ROOT": str(config.BASE_DIR)}
             try:
                 proc = subprocess.run(
-                    [sys.executable, "-c", _TRIAL_SCRIPT, path],
+                    [sys.executable, "-c", _TRIAL_SCRIPT, str(path)],
                     capture_output=True, text=True, timeout=15,
-                    env={**__import__("os").environ, "JARVIS_ROOT": str(config.BASE_DIR)},
+                    cwd=trial_dir, env=env,
                 )
                 if proc.returncode != 0:
                     err = (proc.stderr or proc.stdout or "").strip().splitlines()
@@ -289,10 +299,7 @@ class SkillManager:
         except Exception as e:
             return {"ok": False, "error": str(e)}
         finally:
-            try:
-                Path(path).unlink(missing_ok=True)
-            except Exception:
-                pass
+            shutil.rmtree(trial_dir, ignore_errors=True)
 
     def _backup(self, name):
         src = self.plugins_dir / f"{name}.py"

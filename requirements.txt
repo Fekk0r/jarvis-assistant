@@ -17,3 +17,5 @@ keyboard>=0.13  # optional: push-to-talk global hotkey (Windows works out of the
 
 # Optional, only needed if you wire in core/windows_hello.py (see README):
 # winsdk>=1.0
+# Optional, only needed for the OBS control plugin (plugins/obs_control.py):
+# websocket-client>=1.7

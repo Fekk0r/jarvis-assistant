@@ -17,6 +17,7 @@ from core.plugin_loader import PluginLoader
 from core.file_search import FileIndex
 from core.memory import MemoryStore
 from core.skill_manager import SkillManager
+from core.reminders import ReminderManager
 from core import llm_reasoner
 import config
 
@@ -29,6 +30,7 @@ KNOWN_INTENTS = [
     "reject_plugin", "identity", "thanks", "goodbye",
     "remember_fact", "recall_fact", "forget_fact", "recent_episodes",
     "list_skills", "read_screen",
+    "remind", "timer", "list_reminders", "cancel_reminder", "cancel_all_reminders",
 ]
 
 
@@ -76,6 +78,10 @@ class JarvisAssistant:
             self.plugins, memory=self.memory, autonomy_level=config.AUTONOMY_LEVEL
         )
 
+        # Timers/reminders: a persistent scheduler that speaks when a
+        # reminder comes due.
+        self.reminders = ReminderManager(self.memory, on_due=self._on_reminder_due)
+
         apps = dict(config.APPS)
         apps.update(config.load_custom_apps())
 
@@ -88,6 +94,7 @@ class JarvisAssistant:
             config=config,
             memory=self.memory,
             skill_manager=self.skill_manager,
+            reminders=self.reminders,
         )
 
         self.pending = None
@@ -122,6 +129,7 @@ class JarvisAssistant:
     def start(self):
         self.face.start()
         threading.Thread(target=self.voice_loop, daemon=True).start()
+        self.reminders.start()
 
         if config.PUSH_TO_TALK_ENABLED:
             try:
@@ -149,6 +157,14 @@ class JarvisAssistant:
             self.memory.log_episode(summary, category=category)
         except Exception as e:
             add_log("memory", f"episode log failed: {e}")
+
+    def _on_reminder_due(self, text, reminder):
+        self.speaker.speak(f"Reminder: {text}")
+        add_log("reminders", f"Reminder fired: {text}")
+        try:
+            self.memory.log_episode(f"Reminder fired: {text}", category="reminder")
+        except Exception:
+            pass
 
     def reload_plugins(self):
         self.plugins.load_all()

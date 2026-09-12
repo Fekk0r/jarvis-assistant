@@ -12,7 +12,10 @@ import subprocess
 import webbrowser
 import urllib.parse
 
-import psutil
+try:
+    import psutil
+except ImportError:
+    psutil = None
 
 from core.logging_utils import add_log
 from core import window_manager
@@ -27,7 +30,7 @@ except ImportError:
 
 class ActionExecutor:
     def __init__(self, data_dir, apps, file_index, plugin_loader, llm_reasoner, config,
-                 memory=None, skill_manager=None):
+                 memory=None, skill_manager=None, reminders=None):
         self.data_dir = data_dir
         self.apps = apps
         self.file_index = file_index
@@ -36,6 +39,7 @@ class ActionExecutor:
         self.config = config
         self.memory = memory
         self.skill_manager = skill_manager
+        self.reminders = reminders
         self.screenshot_dir = data_dir / "screenshots"
         self.screenshot_dir.mkdir(exist_ok=True)
 
@@ -90,6 +94,8 @@ class ActionExecutor:
         return {"success": True, "message": f"Today is {datetime.datetime.now().strftime('%A, %B %d, %Y')}."}
 
     def _do_stats(self, arg, user, data):
+        if psutil is None:
+            return {"success": False, "message": "psutil isn't installed; can't read system stats."}
         cpu = psutil.cpu_percent(interval=0.1)
         memory = psutil.virtual_memory().percent
         system_drive = os.environ.get("SystemDrive", "C:") + "\\"
@@ -176,8 +182,9 @@ class ActionExecutor:
     def _do_help(self, arg, user, data):
         message = (
             "Try: open notepad, minimize chrome, snap left edge, find document "
-            "budget, system status, tell me a joke, lock computer, or just ask "
-            "me a question."
+            "budget, system status, tell me a joke, lock computer, remember "
+            "the wifi password is hunter2, remind me to call mom in 10 minutes, "
+            "what's on my screen, or just ask me a question."
         )
         return {"success": True, "message": message}
 
@@ -209,7 +216,7 @@ class ActionExecutor:
         return {"success": True, "message": f"Opening {name}."}
 
     # ---- memory (facts / episodes) ----
-    def _do_remember(self, arg, user, data):
+    def _do_remember_fact(self, arg, user, data):
         if self.memory is None:
             return {"success": False, "message": "Memory isn't available."}
         arg = str(arg).strip()
@@ -224,7 +231,7 @@ class ActionExecutor:
         self.memory.remember_fact(key.strip(), value.strip())
         return {"success": True, "message": f"Remembered {key.strip()}."}
 
-    def _do_recall(self, arg, user, data):
+    def _do_recall_fact(self, arg, user, data):
         if self.memory is None:
             return {"success": False, "message": "Memory isn't available."}
         query = str(arg).strip()
@@ -238,7 +245,7 @@ class ActionExecutor:
         return {"success": True,
                 "message": f"I don't have anything about '{query}' yet. Say 'remember X is Y' to teach me."}
 
-    def _do_forget(self, arg, user, data):
+    def _do_forget_fact(self, arg, user, data):
         if self.memory is None:
             return {"success": False, "message": "Memory isn't available."}
         key = str(arg).strip()
@@ -266,6 +273,58 @@ class ActionExecutor:
             return {"success": True, "message": "No skills installed yet."}
         return {"success": True, "message": "Skills: " + ", ".join(names)}
 
+    # ---- reminders / timers ----
+    def _do_remind(self, arg, user, data):
+        if self.reminders is None:
+            return {"success": False, "message": "Reminders aren't available."}
+        from core.reminders import parse_reminder
+        try:
+            due, message = parse_reminder(str(arg))
+        except ValueError as e:
+            return {"success": False, "message": str(e)}
+        self.reminders.schedule(message, due)
+        return {"success": True, "message": f"Reminder set: {message}."}
+
+    def _do_timer(self, arg, user, data):
+        if self.reminders is None:
+            return {"success": False, "message": "Timers aren't available."}
+        from core.reminders import parse_reminder
+        try:
+            due, _ = parse_reminder(str(arg))
+        except ValueError as e:
+            return {"success": False, "message": str(e)}
+        self.reminders.schedule("Timer", due)
+        return {"success": True, "message": "Timer set."}
+
+    def _do_list_reminders(self, arg, user, data):
+        if self.reminders is None:
+            return {"success": False, "message": "Reminders aren't available."}
+        items = self.reminders.list()
+        if not items:
+            return {"success": True, "message": "No reminders or timers set."}
+        import datetime
+        lines = []
+        for r in items:
+            try:
+                due = datetime.datetime.fromisoformat(r["due_at"]).strftime("%H:%M")
+            except Exception:
+                due = r["due_at"]
+            lines.append(f"#{r['id']} {r['text']} at {due}")
+        return {"success": True, "message": "Reminders: " + " | ".join(lines)}
+
+    def _do_cancel_reminder(self, arg, user, data):
+        if self.reminders is None:
+            return {"success": False, "message": "Reminders aren't available."}
+        if self.reminders.cancel(str(arg)):
+            return {"success": True, "message": "Reminder cancelled."}
+        return {"success": True, "message": f"No reminder matching '{arg}' found."}
+
+    def _do_cancel_all_reminders(self, arg, user, data):
+        if self.reminders is None:
+            return {"success": False, "message": "Reminders aren't available."}
+        n = self.reminders.clear()
+        return {"success": True, "message": f"Cleared {n} reminder(s)."}
+
     # ---- screen reading (local OCR) ----
     def _do_read_screen(self, arg, user, data):
         try:
@@ -280,7 +339,13 @@ class ActionExecutor:
 
     # ---- plugins / self-evolving ----
     def _do_plugin(self, arg, user, data):
-        return self.plugins.run(data.get("plugin"), arg, {"user": user})
+        name = data.get("plugin")
+        # Skills that need shell/network/screen are system-powerful: gate
+        # them behind face auth, same as the privileged built-in intents.
+        declared = set(self.plugins.permissions(name))
+        if declared & {"shell", "network", "screen"} and not user:
+            return {"success": False, "message": "Face authentication required for that skill."}
+        return self.plugins.run(name, arg, {"user": user})
 
     def _do_generate_plugin(self, arg, user, data):
         if self.llm is None:

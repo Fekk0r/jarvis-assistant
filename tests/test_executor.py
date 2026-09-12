@@ -1,0 +1,88 @@
+"""End-to-end wiring tests: parser intent -> executor handler, using the
+real (dependency-free) memory + reminders + skill manager stack. Guards
+against the intent-name / handler-name mismatches that are easy to miss
+when adding new commands."""
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import config  # noqa: E402
+from core.memory import MemoryStore  # noqa: E402
+from core.reminders import ReminderManager  # noqa: E402
+from core.plugin_loader import PluginLoader  # noqa: E402
+from core.skill_manager import SkillManager  # noqa: E402
+from core.action_executor import ActionExecutor  # noqa: E402
+from core.intent_parser import parse_command  # noqa: E402
+import core.llm_reasoner as llm_reasoner  # noqa: E402
+
+
+class TestExecutorWiring(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        root = Path(self._tmp.name)
+        plugins = root / "plugins"
+        plugins.mkdir()
+        self.mem = MemoryStore(root / "m.db")
+        self.loader = PluginLoader(plugins)
+        self.sm = SkillManager(self.loader, memory=self.mem, autonomy_level=4)
+        self.reminders = ReminderManager(self.mem)
+        self.ex = ActionExecutor(
+            data_dir=root, apps={}, file_index=None, plugin_loader=self.loader,
+            llm_reasoner=llm_reasoner, config=config,
+            memory=self.mem, skill_manager=self.sm, reminders=self.reminders,
+        )
+
+    def tearDown(self):
+        self.reminders.stop()
+        self._tmp.cleanup()
+
+    def _cmd(self, text, user="alice"):
+        intent = parse_command(text, plugin_triggers=self.loader.triggers())
+        return self.ex.execute(intent, user)
+
+    def test_memory_fact_roundtrip(self):
+        self.assertTrue(self._cmd("remember the wifi password is hunter2")["success"])
+        out = self._cmd("what is the wifi password")
+        self.assertTrue(out["success"])
+        self.assertIn("hunter2", out["message"])
+        self.assertTrue(self._cmd("forget the wifi password")["success"])
+        self.assertIn("don't have anything", self._cmd("what is the wifi password")["message"])
+
+    def test_reminder_flow(self):
+        self.assertTrue(self._cmd("remind me to call mom in 10 minutes")["success"])
+        listed = self._cmd("list reminders")
+        self.assertIn("call mom", listed["message"])
+        self.assertTrue(self._cmd("cancel reminder call mom")["success"])
+        self.assertEqual(self.mem.list_reminders(), [])
+
+    def test_timer_flow(self):
+        self.assertTrue(self._cmd("set a timer for 5 minutes")["success"])
+        listed = self._cmd("list reminders")
+        self.assertIn("Timer", listed["message"])
+
+    def test_recall_missing_is_friendly(self):
+        out = self._cmd("what is the wifi password")
+        self.assertTrue(out["success"])
+        self.assertIn("don't have anything", out["message"])
+
+    def test_plugin_with_shell_requires_auth(self):
+        # The real loader has no shell-using plugin, so simulate via the
+        # manager installing one (as a 'user' plugin), then exercise the
+        # gate with no authenticated user.
+        code = ('PLUGIN_NAME = "power"\nTRIGGERS = ["do power"]\n'
+                'import subprocess\ndef handle(text, context):\n'
+                '    return {"success": True, "message": "ok"}\n')
+        self.sm.install("power", code, origin="user")
+        intent = parse_command("do power", plugin_triggers=self.loader.triggers())
+        result = self.ex.execute(intent, user=None)
+        self.assertFalse(result["success"])
+        self.assertIn("Face authentication required", result["message"])
+        result = self.ex.execute(intent, user="alice")
+        self.assertTrue(result["success"])
+
+
+if __name__ == "__main__":
+    unittest.main()

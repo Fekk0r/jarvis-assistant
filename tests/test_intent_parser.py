@@ -83,6 +83,11 @@ class TestParser(unittest.TestCase):
         # "what are you" must stay identity, not become a recall query.
         self.assertEqual(parse_command("what are you")["intent"], "identity")
 
+    def test_what_are_your_skills_is_list_skills(self):
+        # "what are your skills" must NOT be treated as identity
+        # ("what are you" is a substring of "your").
+        self.assertEqual(parse_command("what are your skills")["intent"], "list_skills")
+
 
 if __name__ == "__main__":
     unittest.main()
