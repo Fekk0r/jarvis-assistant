@@ -64,6 +64,16 @@ class TestConfigToken(unittest.TestCase):
             self.yt.save_token({"refresh_token": "r", "access_token": "a"}, path=p)
             self.assertEqual(self.yt.load_token(p)["refresh_token"], "r")
 
+    def test_flow_roundtrip_and_clear(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "flow.json"
+            flow = {"device": {"device_code": "dc", "user_code": "123", "verification_url": "https://g.co"},
+                    "file_query": "clip.mp4", "title": "Clip"}
+            self.yt.save_flow(flow, path=p)
+            self.assertEqual(self.yt.load_flow(p)["file_query"], "clip.mp4")
+            self.yt.clear_flow(path=p)
+            self.assertIsNone(self.yt.load_flow(p))
+
 
 class TestFindVideo(unittest.TestCase):
     @classmethod

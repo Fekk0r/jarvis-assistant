@@ -68,6 +68,24 @@ class TestExecutorWiring(unittest.TestCase):
         self.assertTrue(out["success"])
         self.assertIn("don't have anything", out["message"])
 
+    def test_schedule_remind_becomes_notify(self):
+        import config
+        from core.automation import AutomationManager
+        auto = AutomationManager(self.mem, runner=lambda i: None, dangerous=config.DANGEROUS_INTENTS)
+        self.ex.automation = auto
+        result = self.ex.execute(
+            {"intent": "schedule", "arg": "every day at 9pm remind me to stretch"}, user="alice")
+        self.assertTrue(result["success"], result)
+        schedules = self.mem.list_schedules()
+        self.assertEqual(len(schedules), 1)
+        self.assertEqual(schedules[0]["intent_data"]["intent"], "notify")
+        self.assertIn("stretch", schedules[0]["intent_data"]["arg"])
+
+    def test_notify_handler(self):
+        result = self.ex.execute({"intent": "notify", "arg": "stretch"}, user=None)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["message"], "stretch")
+
     def test_plugin_with_shell_requires_auth(self):
         # The real loader has no shell-using plugin, so simulate via the
         # manager installing one (as a 'user' plugin), then exercise the

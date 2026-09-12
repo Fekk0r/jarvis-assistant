@@ -649,9 +649,16 @@ class MemoryStore:
         with self._write_lock:
             conn = self._connect()
             try:
+                # Collect existing chunk ids BEFORE deleting chunks so their
+                # embeddings can be cleaned up too (no orphan rows).
+                old_ids = [r["id"] for r in conn.execute(
+                    "SELECT id FROM chunks WHERE doc_path = ?", (path,)).fetchall()]
+                if old_ids:
+                    id_list = ",".join(str(i) for i in old_ids)
+                    conn.execute(
+                        f"DELETE FROM embeddings WHERE kind = 'chunk' AND ref IN ({id_list})")
                 conn.execute("DELETE FROM chunks WHERE doc_path = ?", (path,))
-                conn.execute("DELETE FROM embeddings WHERE kind = 'chunk' AND ref IN "
-                             "(SELECT CAST(id AS TEXT) FROM chunks WHERE doc_path = ?)", (path,))
+
                 for idx, text in enumerate(chunk_texts):
                     cur = conn.execute(
                         "INSERT INTO chunks (doc_path, idx, text) VALUES (?, ?, ?)",

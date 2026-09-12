@@ -356,6 +356,10 @@ class ActionExecutor:
             lines.append(f"{snippet}... ({name})")
         return {"success": True, "message": "Found: " + " | ".join(lines)}
 
+    # ---- notifications (fired by scheduled automations) ----
+    def _do_notify(self, arg, user, data):
+        return {"success": True, "message": str(arg)}
+
     # ---- scheduled automations ----
     def _do_schedule(self, arg, user, data):
         if self.automation is None:
@@ -369,6 +373,10 @@ class ActionExecutor:
         intent_data = parse_command(command_text)
         if intent_data.get("intent") in ("unknown", None, "chat"):
             return {"success": False, "message": f"I don't know how to do '{command_text}' yet."}
+        # A recurring "remind me to X" is a notification, not a one-shot
+        # timer (which would just error when it fires).
+        if intent_data.get("intent") == "remind":
+            intent_data = {"intent": "notify", "arg": intent_data.get("arg", command_text)}
         self.automation.add(spec, intent_data)
         return {"success": True, "message": f"Scheduled: {command_text}."}
 

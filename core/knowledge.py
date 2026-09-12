@@ -108,6 +108,10 @@ def chunk_text(text: str, size: int = 1200, overlap: int = 150):
     return [c for c in chunks if c.strip()]
 
 
+SKIP_DIR_NAMES = {"node_modules", "__pycache__", ".git", ".venv", "venv",
+                  ".idea", ".vscode", "$RECYCLE.BIN"}
+
+
 class KnowledgeBase:
     def __init__(self, folders, memory, embedder=None, chunk_size=1200, chunk_overlap=150):
         self.folders = [Path(f) for f in folders]
@@ -125,6 +129,10 @@ class KnowledgeBase:
                 continue
             for path in folder.rglob("*"):
                 if not path.is_file():
+                    continue
+                # Skip hidden and dependency-noise directories.
+                if any(part in SKIP_DIR_NAMES or part.startswith(".")
+                       for part in path.parts[:-1]):
                     continue
                 try:
                     stat = path.stat()

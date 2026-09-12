@@ -97,6 +97,24 @@ class TestKnowledgeBase(unittest.TestCase):
         self.assertEqual(self.kb.index_files(), 2)
         self.assertEqual(self.kb.index_files(), 0)  # nothing changed
 
+    def test_reindex_changed_doc_no_orphan_embeddings(self):
+        self.kb.index_files()
+        # Rewrite the lease file with different content -> reindex replaces chunks.
+        (self.folder / "lease.txt").write_text("Completely new content about wifi routers.")
+        self.kb.index_files()
+        # Every stored chunk embedding must still point at a live chunk.
+        embedding_refs = [int(r) for r, _v in self.mem.all_chunk_embeddings()]
+        live_chunks = self.mem.get_chunks(embedding_refs)
+        self.assertEqual(len(embedding_refs), len(live_chunks))
+
+    def test_skip_hidden_dirs(self):
+        hidden = self.folder / ".git"
+        hidden.mkdir()
+        (hidden / "secret.txt").write_text("should not be indexed")
+        self.kb.index_files()
+        docs = self.kb.memory.search_chunks("secret")
+        self.assertEqual(docs, [])
+
 
 if __name__ == "__main__":
     unittest.main()

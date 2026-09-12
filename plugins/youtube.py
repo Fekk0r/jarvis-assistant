@@ -30,11 +30,12 @@ PERMISSIONS = ["network", "files", "shell"]
 PLUGIN_NAME = "youtube"
 TRIGGERS = [
     "upload to youtube", "upload video to youtube", "upload to yt",
-    "youtube upload",
+    "youtube upload", "continue upload", "continue youtube upload",
 ]
 
 CONFIG_FILE = config.DATA_DIR / "youtube.json"
 TOKEN_FILE = config.DATA_DIR / "youtube_token.json"
+FLOW_FILE = config.DATA_DIR / "youtube_flow.json"
 
 OAUTH_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
 DEVICE_CODE_URL = "https://oauth2.googleapis.com/device/code"
@@ -98,6 +99,27 @@ def load_token(path=None):
 def save_token(token: dict, path=None):
     path = Path(path) if path else TOKEN_FILE
     path.write_text(json.dumps(token), encoding="utf-8")
+
+
+def save_flow(flow: dict, path=None):
+    path = Path(path) if path else FLOW_FILE
+    path.write_text(json.dumps(flow), encoding="utf-8")
+
+
+def load_flow(path=None):
+    path = Path(path) if path else FLOW_FILE
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def clear_flow(path=None):
+    path = Path(path) if path else FLOW_FILE
+    if path.exists():
+        path.unlink()
 
 
 # ------------------------------------------------------------ OAuth (device flow)
@@ -246,37 +268,56 @@ def handle(text, context):
                 "client_id and client_secret (free Google OAuth app)."}
 
     try:
-        file_query, title = parse_upload(text)
-    except ValueError as e:
-        return {"success": False, "message": str(e)}
+        import requests
+    except ImportError:
+        return {"success": False, "message": "pip install requests to upload to YouTube."}
+
+    token = load_token()
+    low = text.lower()
+
+    # Second step of the device flow: the user said "continue upload".
+    if "continue" in low:
+        flow = load_flow()
+        if flow is None:
+            return {"success": False, "message":
+                    "No pending YouTube sign-in. Say 'upload <file> to youtube' to start."}
+        try:
+            device = flow["device"]
+            token = poll_for_token(cfg, device, timeout_seconds=120)
+        except Exception as e:
+            clear_flow()
+            return {"success": False, "message": f"Google sign-in failed: {e}"}
+        if token is None:
+            return {"success": False, "message":
+                    f"Not authorized yet. Go to {device['verification_url']} "
+                    f"and enter code {device['user_code']}, then say 'continue upload'."}
+        save_token(token)
+        clear_flow()
+        file_query, title = flow["file_query"], flow["title"]
+    else:
+        try:
+            file_query, title = parse_upload(text)
+        except ValueError as e:
+            return {"success": False, "message": str(e)}
 
     src = find_video(file_query)
     if src is None:
         return {"success": False, "message": f"No video found matching '{file_query}'."}
     title = title or src.stem
 
-    try:
-        import requests
-    except ImportError:
-        return {"success": False, "message": "pip install requests to upload to YouTube."}
-
-    token = load_token()
+    # First step: start the device flow and tell the user the code now.
     if token is None:
+        if load_flow() is not None:
+            return {"success": False, "message":
+                    "A YouTube sign-in is already waiting. Say 'continue upload' once you've entered the code."}
         try:
             device = start_device_flow(cfg)
         except Exception as e:
             return {"success": False, "message": f"Couldn't start Google sign-in: {e}"}
-        # Tell the user what to do; the polling happens below (voice
-        # replies are fire-and-forget, so poll now with a short window).
-        try:
-            token = poll_for_token(cfg, device, timeout_seconds=180)
-        except Exception as e:
-            return {"success": False, "message": f"Google sign-in failed: {e}"}
-        if token is None:
-            return {"success": False, "message":
-                    f"Sign-in not completed. Go to {device['verification_url']} "
-                    f"and enter code {device['user_code']}."}
-        save_token(token)
+        save_flow({"device": device, "file_query": file_query, "title": title})
+        return {"success": False, "message":
+                f"Go to {device['verification_url']} and enter code {device['user_code']}, "
+                f"then say 'continue upload'."}
 
     try:
         video_id = resumable_upload(cfg, token, src, title)
