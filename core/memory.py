@@ -31,6 +31,8 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from core.embeddings import cosine_similarity
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS facts (
     key TEXT PRIMARY KEY,
@@ -70,6 +72,13 @@ CREATE TABLE IF NOT EXISTS skills (
     installed_at TEXT,
     last_error TEXT
 );
+
+CREATE TABLE IF NOT EXISTS embeddings (
+    kind TEXT NOT NULL,                    -- 'fact' | 'episode'
+    ref TEXT NOT NULL,                     -- fact key or episode id
+    vector TEXT NOT NULL,                  -- JSON list of floats
+    PRIMARY KEY (kind, ref)
+);
 """
 
 
@@ -78,10 +87,14 @@ def _now() -> str:
 
 
 class MemoryStore:
-    def __init__(self, db_path):
+    def __init__(self, db_path, embedder=None):
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._write_lock = threading.Lock()
+        # Optional embedder (e.g. OllamaEmbedder) enables semantic_search.
+        # When None (or when the service is down), retrieval falls back to
+        # keyword search -- so memory always works, even fully offline.
+        self.embedder = embedder
 
         conn = self._connect()
         try:
@@ -96,6 +109,28 @@ class MemoryStore:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA busy_timeout=10000")
         return conn
+
+    def _maybe_embed(self, kind: str, ref, text: str) -> None:
+        """Best-effort: store an embedding for later semantic search. Never
+        raises -- if the embedder is missing/down, we just skip it."""
+        if self.embedder is None:
+            return
+        try:
+            vec = self.embedder.embed(text)
+        except Exception:
+            return
+        if not vec:
+            return
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "INSERT OR REPLACE INTO embeddings (kind, ref, vector) VALUES (?, ?, ?)",
+                    (kind, str(ref), json.dumps(vec)),
+                )
+                conn.commit()
+            finally:
+                conn.close()
 
     # ------------------------------------------------------------- facts
     def remember_fact(self, key: str, value, source: str = "user", confidence: float = 1.0) -> None:
@@ -120,6 +155,7 @@ class MemoryStore:
                 conn.commit()
             finally:
                 conn.close()
+        self._maybe_embed("fact", key, f"{key}: {value}")
 
     def recall_fact(self, key: str):
         """Exact lookup by key (case-insensitive). Touches last_accessed."""
@@ -193,9 +229,19 @@ class MemoryStore:
                     (_now(), category, summary.strip(), json.dumps(payload) if payload else None),
                 )
                 conn.commit()
-                return cur.lastrowid
+                ep_id = cur.lastrowid
             finally:
                 conn.close()
+        self._maybe_embed("episode", ep_id, summary)
+        return ep_id
+
+    def get_episode(self, episode_id: int):
+        conn = self._connect()
+        try:
+            row = conn.execute("SELECT * FROM episodes WHERE id = ?", (int(episode_id),)).fetchone()
+            return dict(row) if row else None
+        finally:
+            conn.close()
 
     def recent_episodes(self, limit: int = 20, category: str = None):
         conn = self._connect()
@@ -226,6 +272,49 @@ class MemoryStore:
             return [dict(r) for r in rows]
         finally:
             conn.close()
+
+    def semantic_search(self, query: str, kind: str = "fact", limit: int = 5):
+        """Semantic (embedding) retrieval over facts or episodes.
+
+        Falls back to keyword search when no embedder is configured or the
+        embedding service is unreachable -- so this never hard-fails."""
+        if self.embedder is None:
+            return self.search_facts(query, limit) if kind == "fact" else self.search_episodes(query, limit)
+
+        try:
+            qvec = self.embedder.embed(query)
+        except Exception:
+            qvec = None
+        if not qvec:
+            return self.search_facts(query, limit) if kind == "fact" else self.search_episodes(query, limit)
+
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT ref, vector FROM embeddings WHERE kind = ?", (kind,)
+            ).fetchall()
+        finally:
+            conn.close()
+
+        scored = []
+        for r in rows:
+            try:
+                vec = json.loads(r["vector"])
+            except Exception:
+                continue
+            scored.append((cosine_similarity(qvec, vec), r["ref"]))
+        scored.sort(key=lambda pair: pair[0], reverse=True)
+
+        results = []
+        for sim, ref in scored[:limit]:
+            if kind == "fact":
+                item = self.recall_fact(ref)
+            else:
+                item = self.get_episode(ref)
+            if item is not None:
+                item["_similarity"] = round(sim, 3)
+                results.append(item)
+        return results
 
     # ------------------------------------------------------- preferences
     def set_preference(self, key: str, value) -> None:

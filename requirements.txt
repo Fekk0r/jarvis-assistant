@@ -13,6 +13,7 @@ pyautogui>=0.9.54
 psutil>=5.9
 winshell>=0.6
 requests>=2.31
+keyboard>=0.13  # optional: push-to-talk global hotkey (Windows works out of the box)
 
 # Optional, only needed if you wire in core/windows_hello.py (see README):
 # winsdk>=1.0

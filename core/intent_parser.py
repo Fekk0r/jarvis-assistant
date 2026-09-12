@@ -105,6 +105,28 @@ def parse_command(text: str, plugin_triggers=None):
     if file_match:
         return {"intent": "file_search", "arg": file_match.group(1).strip()}
 
+    # --- memory (facts / episodes) ---
+    if any(p in raw for p in ["what's on my screen", "what is on my screen", "whats on my screen", "read my screen", "read the screen"]):
+        return {"intent": "read_screen"}
+
+    if any(p in raw for p in ["what did we do", "recent activity", "what have i done", "what have we done", "recent events", "what's new"]):
+        return {"intent": "recent_episodes"}
+
+    remember_match = re.match(r"remember (?:that )?(.+)", raw)
+    if remember_match:
+        return {"intent": "remember_fact", "arg": remember_match.group(1).strip()}
+
+    forget_match = re.match(r"forget (.+)", raw)
+    if forget_match:
+        return {"intent": "forget_fact", "arg": forget_match.group(1).strip()}
+
+    if raw.strip() in ("list skills", "what skills do you have", "list your skills"):
+        return {"intent": "list_skills"}
+
+    recall_match = re.match(r"(?:what is|what's|whats|what are|do you remember|recall) (.+)", raw)
+    if recall_match:
+        return {"intent": "recall_fact", "arg": recall_match.group(1).strip()}
+
     # --- plugin / self-learning management ---
     learn_match = re.match(r"(?:learn to|create a (?:plugin|skill) (?:that|to)) (.+)", raw)
     if learn_match:

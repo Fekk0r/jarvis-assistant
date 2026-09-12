@@ -15,6 +15,8 @@ from core.intent_parser import parse_command
 from core.action_executor import ActionExecutor
 from core.plugin_loader import PluginLoader
 from core.file_search import FileIndex
+from core.memory import MemoryStore
+from core.skill_manager import SkillManager
 from core import llm_reasoner
 import config
 
@@ -25,6 +27,8 @@ KNOWN_INTENTS = [
     "open_url", "search", "open_app", "help", "window", "list_windows",
     "file_search", "generate_plugin", "list_pending_plugins", "approve_plugin",
     "reject_plugin", "identity", "thanks", "goodbye",
+    "remember_fact", "recall_fact", "forget_fact", "recent_episodes",
+    "list_skills", "read_screen",
 ]
 
 
@@ -54,7 +58,23 @@ class JarvisAssistant:
             folders=config.FILE_SEARCH_FOLDERS,
             refresh_seconds=config.FILE_INDEX_REFRESH_SECONDS,
         )
+
+        # Long-term memory (SQLite) + semantic retrieval via local Ollama
+        # embeddings when available, keyword search otherwise.
+        self.memory = MemoryStore(config.DATA_DIR / config.MEMORY_DB)
+        if config.EMBED_ENABLED:
+            try:
+                from core.embeddings import OllamaEmbedder
+                self.memory.embedder = OllamaEmbedder(
+                    base_url=config.OLLAMA_HOST, model=config.EMBED_MODEL
+                )
+            except Exception as e:
+                add_log("memory", f"embeddings disabled: {e}")
+
         self.plugins = PluginLoader(config.PLUGINS_DIR)
+        self.skill_manager = SkillManager(
+            self.plugins, memory=self.memory, autonomy_level=config.AUTONOMY_LEVEL
+        )
 
         apps = dict(config.APPS)
         apps.update(config.load_custom_apps())
@@ -66,11 +86,14 @@ class JarvisAssistant:
             plugin_loader=self.plugins,
             llm_reasoner=llm_reasoner,
             config=config,
+            memory=self.memory,
+            skill_manager=self.skill_manager,
         )
 
         self.pending = None
         self.voice_enabled = True
         self.assistant_locked = False
+        self.hotkey = None
         self.chat_history = self._load_chat_history()
         self._history_lock = threading.Lock()
 
@@ -99,7 +122,33 @@ class JarvisAssistant:
     def start(self):
         self.face.start()
         threading.Thread(target=self.voice_loop, daemon=True).start()
+
+        if config.PUSH_TO_TALK_ENABLED:
+            try:
+                from core.hotkey import GlobalHotkey
+                self.hotkey = GlobalHotkey(config.PUSH_TO_TALK_HOTKEY, callback=self._hotkey_trigger)
+                if self.hotkey.start():
+                    add_log("system", f"Push-to-talk hotkey registered: {config.PUSH_TO_TALK_HOTKEY}")
+            except Exception as e:
+                add_log("system", f"Push-to-talk hotkey unavailable: {e}")
+
         add_log("system", "Jarvis assistant started.")
+
+    def _hotkey_trigger(self):
+        """Push-to-talk: listen once and handle what was said."""
+        if self.speech is None or self.assistant_locked:
+            return
+        self.on_state_change("listening")
+        heard = self.speech.listen(timeout=5, phrase_time_limit=10)
+        self.on_state_change("idle")
+        if heard:
+            self.handle_text(heard, source="voice")
+
+    def _log_episode(self, category, summary):
+        try:
+            self.memory.log_episode(summary, category=category)
+        except Exception as e:
+            add_log("memory", f"episode log failed: {e}")
 
     def reload_plugins(self):
         self.plugins.load_all()
@@ -146,6 +195,7 @@ class JarvisAssistant:
                 history=history,
                 source=source,
             )
+            self._log_episode("chat", text)
             return self._finish({"success": True, "message": reply})
 
         result = self.executor.execute(intent_data, self.face.get_user(), confirmed=False)
@@ -163,6 +213,9 @@ class JarvisAssistant:
             self.voice_enabled = True
         elif result.get("signal") == "assistant_lock":
             self.assistant_locked = True
+
+        if result.get("success"):
+            self._log_episode(intent_data.get("intent", "action"), text)
 
         return self._finish(result)
 

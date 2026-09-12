@@ -86,17 +86,38 @@ concurrently:
 
 ## Capabilities roadmap (Windows-first)
 
-- **Phase 1 — backbone:** memory layer, skill registry + provenance,
-  sandbox + auto-rollback, permission manifest. *(in progress — memory
-  layer built)*
-- **Phase 2 — system integration:** system tray, global hotkey/push-to-
-  talk, screen capture + local OCR/vision, OS backend abstraction
-  (Windows first).
+- **Phase 1 — backbone: DONE.** `core/memory.py` (SQLite facts/episodes/
+  preferences + skill registry), `core/skill_manager.py` (scan → trial →
+  install → rollback pipeline honoring `AUTONOMY_LEVEL` 0–4), permission
+  manifest in `core/plugin_loader.py`, and `core/embeddings.py` +
+  semantic search over memory.
+- **Phase 2 — system integration: mostly done.** `gui/tray.py` (system
+  tray), `core/hotkey.py` (push-to-talk), `core/screen.py` (capture +
+  local OCR). Remaining: OS backend abstraction (Windows first) and
+  multi-monitor/window-targeted capture.
 - **Phase 3 — capabilities as skills:** mail summary, timers/reminders,
   ffmpeg clip editing, OBS control, YouTube upload — ideally several
   written *by the agent itself* as the proof of the loop.
-- **Phase 4 — proactive:** semantic memory, RAG over local files,
-  scheduled automations, self-optimization.
+- **Phase 4 — proactive:** semantic memory over episodes (pattern
+  detection), RAG over local files, scheduled automations,
+  self-optimization.
+
+## Built so far (this branch)
+
+| Module | What it does |
+|---|---|
+| `core/memory.py` | SQLite memory: facts, episodes, preferences, skill registry; keyword + semantic search |
+| `core/embeddings.py` | local embeddings via Ollama (any OpenAI-compatible host), cosine similarity |
+| `core/skill_manager.py` | autonomy pipeline: AST scan → subprocess trial → install → rollback; provenance + origin policy |
+| `core/plugin_loader.py` | permission manifest (`PERMISSIONS = [...]`) exposed to the manager |
+| `core/confirmation.py` | wake-word-aware confirm/cancel matching for dangerous actions |
+| `gui/tray.py` | programmatic-orb tray icon: show/mute/lock/quit |
+| `core/hotkey.py` | push-to-talk global hotkey (`keyboard`) |
+| `core/screen.py` | screen capture + OCR (Windows OCR → Ollama vision fallback) |
+
+All of it is local-and-free by default (`config.OLLAMA_HOST`), with no
+paid API keys anywhere; every network-capable piece degrades gracefully
+to an offline fallback.
 
 ## Decisions (fixed for now)
 

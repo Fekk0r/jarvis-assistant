@@ -26,13 +26,16 @@ except ImportError:
 
 
 class ActionExecutor:
-    def __init__(self, data_dir, apps, file_index, plugin_loader, llm_reasoner, config):
+    def __init__(self, data_dir, apps, file_index, plugin_loader, llm_reasoner, config,
+                 memory=None, skill_manager=None):
         self.data_dir = data_dir
         self.apps = apps
         self.file_index = file_index
         self.plugins = plugin_loader
         self.llm = llm_reasoner
         self.config = config
+        self.memory = memory
+        self.skill_manager = skill_manager
         self.screenshot_dir = data_dir / "screenshots"
         self.screenshot_dir.mkdir(exist_ok=True)
 
@@ -205,6 +208,76 @@ class ActionExecutor:
         os.startfile(path)
         return {"success": True, "message": f"Opening {name}."}
 
+    # ---- memory (facts / episodes) ----
+    def _do_remember(self, arg, user, data):
+        if self.memory is None:
+            return {"success": False, "message": "Memory isn't available."}
+        arg = str(arg).strip()
+        if not arg:
+            return {"success": False, "message": "Remember what?"}
+        if " is " in arg:
+            key, value = arg.split(" is ", 1)
+        elif " = " in arg:
+            key, value = arg.split(" = ", 1)
+        else:
+            key, value = arg, "true"
+        self.memory.remember_fact(key.strip(), value.strip())
+        return {"success": True, "message": f"Remembered {key.strip()}."}
+
+    def _do_recall(self, arg, user, data):
+        if self.memory is None:
+            return {"success": False, "message": "Memory isn't available."}
+        query = str(arg).strip()
+        fact = self.memory.recall_fact(query)
+        if fact is None:
+            results = self.memory.search_facts(query, limit=1)
+            if results:
+                fact = results[0]
+        if fact:
+            return {"success": True, "message": f"{fact['key']}: {fact['value']}."}
+        return {"success": True,
+                "message": f"I don't have anything about '{query}' yet. Say 'remember X is Y' to teach me."}
+
+    def _do_forget(self, arg, user, data):
+        if self.memory is None:
+            return {"success": False, "message": "Memory isn't available."}
+        key = str(arg).strip()
+        if self.memory.forget_fact(key):
+            return {"success": True, "message": f"Forgot '{key}'."}
+        return {"success": True, "message": f"I didn't have anything stored as '{key}'."}
+
+    def _do_recent_episodes(self, arg, user, data):
+        if self.memory is None:
+            return {"success": False, "message": "Memory isn't available."}
+        episodes = self.memory.recent_episodes(limit=8)
+        if not episodes:
+            return {"success": True, "message": "No recent activity logged yet."}
+        lines = [f"{e['ts']} {e['summary']}" for e in episodes]
+        return {"success": True, "message": "Recent activity: " + " | ".join(lines)}
+
+    def _do_list_skills(self, arg, user, data):
+        names = []
+        if self.memory is not None:
+            for skill in self.memory.list_skills():
+                names.append(f"{skill['name']} ({skill['status']})")
+        if not names:
+            names = sorted(self.plugins.plugins.keys())
+        if not names:
+            return {"success": True, "message": "No skills installed yet."}
+        return {"success": True, "message": "Skills: " + ", ".join(names)}
+
+    # ---- screen reading (local OCR) ----
+    def _do_read_screen(self, arg, user, data):
+        try:
+            from core import screen
+        except Exception as e:
+            return {"success": False, "message": f"Screen reader unavailable: {e}"}
+        text = screen.capture_and_ocr()
+        if text:
+            return {"success": True, "message": f"On screen: {text[:500]}"}
+        return {"success": False,
+                "message": "I couldn't read the screen. Screen capture or OCR isn't available on this machine."}
+
     # ---- plugins / self-evolving ----
     def _do_plugin(self, arg, user, data):
         return self.plugins.run(data.get("plugin"), arg, {"user": user})
@@ -224,9 +297,16 @@ class ActionExecutor:
             return {"success": False, "message": "Couldn't reach the local LLM to draft that plugin."}
 
         safe_name = "".join(c if c.isalnum() else "_" for c in str(arg))[:40].strip("_") or "new_plugin"
+
+        # Full-auto pipeline (see core/skill_manager.py). At autonomy
+        # level 4 this scans, trials, installs, and rolls back if needed --
+        # no human approval step.
+        if self.skill_manager is not None:
+            return self.skill_manager.install(safe_name, code, origin="generated")
+
+        # Fallback: draft-only, the old review-gated behavior.
         pending_path = self.plugins.pending_dir / f"{safe_name}.py"
         pending_path.write_text(code, encoding="utf-8")
-
         return {
             "success": True,
             "message": (

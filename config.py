@@ -46,10 +46,47 @@ WHISPER_LANGUAGE = None       # None = auto-detect (good for mixed Arabic/French
                                # or force a code like "en", "fr", "ar" for speed/accuracy
 
 # --- local LLM (Ollama, http://localhost:11434) ---
+# OLLAMA_HOST is where the LLM/embedding/vision APIs live. Default is a
+# local, free Ollama install. It can also point at any OpenAI-compatible
+# base URL (self-hosted or a free endpoint) -- no paid API keys are ever
+# required or hardcoded.
+OLLAMA_HOST = "http://localhost:11434"
 USE_LLM_FALLBACK = True
 OLLAMA_MODEL = "llama3.2"
 CHAT_HISTORY_CONTEXT = 20   # recent messages fed to the LLM as context each turn
 CHAT_HISTORY_LIMIT = 200    # messages kept in data/chat_history.json across restarts
+
+# --- long-term memory (SQLite, data/jarvis_memory.db) ---
+MEMORY_DB = "jarvis_memory.db"
+# Semantic (embedding) retrieval, fully local via Ollama. When disabled
+# or unreachable, memory falls back to keyword search automatically.
+EMBED_ENABLED = True
+EMBED_MODEL = "nomic-embed-text"   # ollama pull nomic-embed-text
+# Optional local vision model used for screen OCR when Windows OCR
+# isn't available: ollama pull llava
+OCR_VISION_MODEL = "llava"
+
+# --- autonomy: how far the self-coding pipeline goes without asking ---
+# 0 = draft to plugins/pending only (human reviews)
+# 1 = + static permission scan (reject undeclared capabilities)
+# 2 = + sandbox/smoke-trial in a subprocess
+# 3 = + auto-install with rollback on failure
+# 4 = + provenance requirements for external origins (full auto)
+AUTONOMY_LEVEL = 4
+# Permissions each skill origin may auto-use. 'generated' (local LLM)
+# is deliberately the strictest: LLM-drafted code must not run shell
+# commands or hit the network, because no human or repo reviewed it.
+SKILL_ORIGIN_POLICY = {
+    "user": {"files", "network", "shell", "screen"},
+    "generated": {"files", "screen"},
+    "github": {"files", "network", "shell", "screen"},
+    "huggingface": {"files", "network", "shell", "screen"},
+}
+
+# --- system integration (Windows-first) ---
+ENABLE_TRAY = True                 # system-tray icon with a quick menu
+PUSH_TO_TALK_ENABLED = False       # hold a hotkey to talk instead of wake word
+PUSH_TO_TALK_HOTKEY = "ctrl+alt+j"
 
 # --- file search ---
 FILE_INDEX_REFRESH_SECONDS = 600
@@ -80,7 +117,7 @@ APPS = {
 # able to trigger it; only unlocking and system/state-changing actions
 # need the face check.
 PRIVILEGED_INTENTS = {
-    "shutdown", "restart", "open_app", "screenshot", "stats",
+    "shutdown", "restart", "open_app", "screenshot", "stats", "read_screen",
     "window", "list_windows", "file_search",
     "generate_plugin", "approve_plugin", "reject_plugin",
 }

@@ -17,10 +17,13 @@ import json
 
 import requests
 
+import config
 from core.logging_utils import add_log
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
-DEFAULT_MODEL = "llama3.2"
+# Local & free by default; config.OLLAMA_HOST can point at any
+# OpenAI-compatible base URL (self-hosted or a free endpoint).
+OLLAMA_URL = (config.OLLAMA_HOST or "http://localhost:11434").rstrip("/") + "/api/chat"
+DEFAULT_MODEL = config.OLLAMA_MODEL
 TIMEOUT = 20
 
 

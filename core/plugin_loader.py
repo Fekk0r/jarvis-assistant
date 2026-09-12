@@ -70,6 +70,18 @@ class PluginLoader:
                 out.append((str(trigger).lower(), name))
         return out
 
+    def permissions(self, name: str):
+        """Declared permission manifest for a plugin (a subset of
+        'files' | 'network' | 'shell' | 'screen'), or [] if the plugin
+        doesn't declare one. Optional -- most plugins need nothing."""
+        module = self.plugins.get(name)
+        if module is None:
+            return []
+        declared = getattr(module, "PERMISSIONS", None)
+        if not isinstance(declared, (list, tuple, set)):
+            return []
+        return [str(p).lower() for p in declared]
+
     def run(self, name: str, text: str, context: dict):
         module = self.plugins.get(name)
         if not module:

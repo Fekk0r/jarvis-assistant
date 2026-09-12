@@ -53,6 +53,18 @@ across modules and wired into a proper GUI instead of one big script.
 - Runs at Windows startup (optional, via a Startup-folder shortcut --
   no admin rights, no registry edits)
 - Plugin system: drop a `.py` file in `plugins/` to add a new skill
+- Self-coding pipeline: "learn to `<describe the skill>`" drafts, scans,
+  sandbox-trials, installs, and auto-rolls-back new skills with no
+  approval prompts (see `AUTONOMY_LEVEL` in `config.py`)
+- Long-term memory: "remember the wifi password is hunter2", "what is
+  the wifi password", "what did we do" -- SQLite facts/episodes/
+  preferences with local semantic search (Ollama `nomic-embed-text`)
+- Open-source skills & models from GitHub / Hugging Face, pinned by
+  provenance (origin + ref + sha256) in the skill registry
+- Screen reading: "what's on my screen" (local OCR -- Windows OCR, or
+  a local vision model via Ollama `llava` as fallback)
+- System tray icon (show/mute/lock/quit) and optional push-to-talk
+  hotkey (`ctrl+alt+j`, see `PUSH_TO_TALK_ENABLED`)
 - Built-in notes skill: say "take a note: buy milk" / "read my notes" /
   "clear notes" (stored in `data/notes.txt`)
 - Optional local web dashboard at http://127.0.0.1:8000
@@ -77,6 +89,12 @@ across modules and wired into a proper GUI instead of one big script.
    ```
    Jarvis works without this step -- you just lose open-ended chat and
    fuzzy command understanding, not the built-in commands or plugins.
+
+   Optional extras, all local and free:
+   ```
+   ollama pull nomic-embed-text   # semantic memory ("remember ...")
+   ollama pull llava              # screen reading fallback OCR
+   ```
 6. Run it:
    ```
    .venv\Scripts\python main.py

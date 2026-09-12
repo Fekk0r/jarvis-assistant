@@ -70,6 +70,18 @@ def main():
     watcher.start(500)
 
     window.show()
+
+    # Optional system-tray icon (see config.ENABLE_TRAY). Keep a reference
+    # on `window` so the tray object isn't garbage-collected.
+    window._tray_ref = None
+    if config.ENABLE_TRAY:
+        try:
+            from gui.tray import TrayIcon
+            window._tray_ref = TrayIcon(window, assistant, app)
+            window._tray_ref.show()
+        except Exception as e:
+            print(f"[WARN] System tray unavailable: {e}")
+
     sys.exit(app.exec())
 
 

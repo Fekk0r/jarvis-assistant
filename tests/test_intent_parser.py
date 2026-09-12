@@ -58,6 +58,31 @@ class TestParser(unittest.TestCase):
         self.assertEqual(result["intent"], "plugin")
         self.assertEqual(result["plugin"], "jokes")
 
+    def test_remember_fact(self):
+        result = parse_command("remember the wifi password is hunter2")
+        self.assertEqual(result["intent"], "remember_fact")
+        self.assertEqual(result["arg"], "the wifi password is hunter2")
+
+    def test_recall_fact(self):
+        self.assertEqual(parse_command("what is the wifi password")["intent"], "recall_fact")
+        self.assertEqual(parse_command("what's my city")["intent"], "recall_fact")
+
+    def test_forget_fact(self):
+        self.assertEqual(parse_command("forget the wifi password")["intent"], "forget_fact")
+
+    def test_recent_episodes(self):
+        self.assertEqual(parse_command("what did we do")["intent"], "recent_episodes")
+
+    def test_read_screen_wins_over_recall(self):
+        self.assertEqual(parse_command("what's on my screen")["intent"], "read_screen")
+
+    def test_list_skills(self):
+        self.assertEqual(parse_command("list skills")["intent"], "list_skills")
+
+    def test_identity_still_wins_over_recall(self):
+        # "what are you" must stay identity, not become a recall query.
+        self.assertEqual(parse_command("what are you")["intent"], "identity")
+
 
 if __name__ == "__main__":
     unittest.main()
