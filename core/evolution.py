@@ -43,14 +43,22 @@ SKILL_TEMPLATE = (
 
 class EvolutionEngine:
     def __init__(self, memory, llm=None, skill_manager=None,
-                 enabled=True, threshold=5, auto_install=True):
+                 enabled=True, threshold=5, auto_install=True, on_notify=None):
         self.memory = memory
         self.llm = llm
         self.skill_manager = skill_manager
         self.enabled = enabled
         self.threshold = threshold
         self.auto_install = auto_install
+        self.on_notify = on_notify
         self._authoring = set()  # categories currently being authored
+
+    def _notify(self, message):
+        if self.on_notify:
+            try:
+                self.on_notify(message)
+            except Exception:
+                pass
 
     # ------------------------------------------------------- detection
     def patterns(self):
@@ -131,3 +139,10 @@ class EvolutionEngine:
             if s["text"] == f"Auto skill for '{category}'":
                 self.memory.set_suggestion_status(s["id"], "done" if result.get("success") else "open")
         self._authoring.discard(category)
+
+        # Tell the user this happened -- a self-coding agent should be
+        # visible about what it just did.
+        if result.get("success"):
+            self._notify(f"I noticed you do this often, so I wrote and installed a new skill for it: {result.get('message', '')}")
+        else:
+            self._notify(f"I tried to write a skill for '{category}' but it failed and was rolled back.")

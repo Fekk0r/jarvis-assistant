@@ -37,6 +37,7 @@ KNOWN_INTENTS = [
     "remind", "timer", "list_reminders", "cancel_reminder", "cancel_all_reminders",
     "schedule", "list_schedules", "cancel_schedule",
     "ask_documents", "analyze_activity", "list_suggestions",
+    "doctor", "reindex",
 ]
 
 
@@ -132,6 +133,7 @@ class JarvisAssistant:
             enabled=config.EVOLUTION_ENABLED,
             threshold=config.PATTERN_THRESHOLD,
             auto_install=config.EVOLUTION_AUTO_INSTALL,
+            on_notify=self._evolution_notify,
         )
         self.executor.evolution = self.evolution
 
@@ -141,6 +143,7 @@ class JarvisAssistant:
         self.hotkey = None
         self.chat_history = self._load_chat_history()
         self._history_lock = threading.Lock()
+        self._state_lock = threading.Lock()
 
     def _on_speaking_change(self, speaking):
         self.on_state_change("speaking" if speaking else "idle")
@@ -185,8 +188,11 @@ class JarvisAssistant:
 
     def _hotkey_trigger(self):
         """Push-to-talk: listen once and handle what was said."""
-        if self.speech is None or self.assistant_locked:
+        if self.speech is None:
             return
+        with self._state_lock:
+            if self.assistant_locked:
+                return
         self.on_state_change("listening")
         heard = self.speech.listen(timeout=5, phrase_time_limit=10)
         self.on_state_change("idle")
@@ -218,6 +224,12 @@ class JarvisAssistant:
         except Exception:
             pass
 
+    def _evolution_notify(self, message):
+        """Surface self-evolution events (skill authored/installed/failed)
+        to the user instead of only to the log."""
+        add_log("evolution", message)
+        self.speaker.speak(message)
+
     def reload_plugins(self):
         self.plugins.load_all()
 
@@ -225,7 +237,9 @@ class JarvisAssistant:
         if not text or not text.strip():
             return {"success": False, "message": "Empty command."}
 
-        if self.assistant_locked:
+        with self._state_lock:
+            locked = self.assistant_locked
+        if locked:
             return {"success": False, "message": "Jarvis is locked. Unlock it to continue."}
 
         add_log(source, text)
@@ -236,14 +250,24 @@ class JarvisAssistant:
         # A pending dangerous action waits for an explicit yes/no. Only a
         # whole short affirmation/negation counts (so "yes, tell me a joke"
         # can't confirm a shutdown), and the wake word is stripped first so
-        # spoken replies ("jarvis confirm") work just like typed ones.
-        if self.pending and is_affirm(low):
-            result = self.executor.execute(self.pending, self.face.get_user(), confirmed=True)
-            self.pending = None
-            return self._finish(result)
+        # spoken replies ("jarvis confirm") work just like typed ones. The
+        # decision is made under the state lock so two threads can't both
+        # act on the same pending confirmation.
+        with self._state_lock:
+            pending = self.pending
+            if pending is not None and is_affirm(low):
+                self.pending = None
+                decision = "confirm"
+            elif pending is not None and is_deny(low):
+                self.pending = None
+                decision = "cancel"
+            else:
+                decision = None
 
-        if self.pending and is_deny(low):
-            self.pending = None
+        if decision == "confirm":
+            result = self.executor.execute(pending, self.face.get_user(), confirmed=True)
+            return self._finish(result)
+        if decision == "cancel":
             return self._finish({"success": True, "message": "Cancelled."})
 
         self.on_state_change("thinking")
@@ -269,18 +293,20 @@ class JarvisAssistant:
         result = self.executor.execute(intent_data, self.face.get_user(), confirmed=False)
 
         if result.get("needs_confirmation"):
-            self.pending = intent_data
+            with self._state_lock:
+                self.pending = intent_data
             return self._finish({
                 **result,
                 "message": "This is a dangerous action. Say or type confirm to proceed.",
             })
 
-        if result.get("signal") == "stop_listening":
-            self.voice_enabled = False
-        elif result.get("signal") == "start_listening":
-            self.voice_enabled = True
-        elif result.get("signal") == "assistant_lock":
-            self.assistant_locked = True
+        with self._state_lock:
+            if result.get("signal") == "stop_listening":
+                self.voice_enabled = False
+            elif result.get("signal") == "start_listening":
+                self.voice_enabled = True
+            elif result.get("signal") == "assistant_lock":
+                self.assistant_locked = True
 
         if result.get("success"):
             self._log_episode(intent_data.get("intent", "action"), text)
@@ -302,7 +328,10 @@ class JarvisAssistant:
         self.speech.calibrate()
 
         while True:
-            if not self.voice_enabled or self.assistant_locked:
+            with self._state_lock:
+                enabled = self.voice_enabled
+                locked = self.assistant_locked
+            if not enabled or locked:
                 time.sleep(1)
                 continue
 

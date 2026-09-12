@@ -44,9 +44,10 @@ class TestEvolution(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def _engine(self, llm=None, auto=True):
+    def _engine(self, llm=None, auto=True, on_notify=None):
         return EvolutionEngine(self.mem, llm=llm, skill_manager=FakeSkillManager(),
-                               enabled=True, threshold=3, auto_install=auto)
+                               enabled=True, threshold=3, auto_install=auto,
+                               on_notify=on_notify)
 
     def test_patterns_filters_noise(self):
         for cat in NOISE_CATEGORIES:
@@ -92,6 +93,18 @@ class TestEvolution(unittest.TestCase):
         self.assertTrue(any("media" in s["text"] for s in suggestions))
         # No authoring attempted without an LLM.
         self.assertEqual(engine.skill_manager.installed, [])
+
+    def test_on_notify_called_after_authoring(self):
+        notified = []
+        engine = self._engine(llm=FakeLLM(), auto=True, on_notify=notified.append)
+        for _ in range(3):
+            self.mem.log_episode("cut clip", category="media")
+            engine.maybe_evolve("media", "cut clip")
+        deadline = time.time() + 15
+        while time.time() < deadline and not engine.skill_manager.installed:
+            time.sleep(0.05)
+        self.assertTrue(notified)
+        self.assertTrue(any("new skill" in n for n in notified))
 
     def test_below_threshold_no_suggestion(self):
         self.mem.log_episode("cut clip", category="media")

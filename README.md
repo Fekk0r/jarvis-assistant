@@ -85,7 +85,12 @@ across modules and wired into a proper GUI instead of one big script.
 - Self-evolution: repeated activity is detected and (with the LLM) a new
   skill is authored, trialed, and installed automatically; "analyze my
   activity" / "any suggestions" to inspect
-- Optional local web dashboard at http://127.0.0.1:8000
+- Persistent audit log (`data/jarvis.log`, rotating) records everything
+  the assistant did -- the trust trail for a self-acting agent
+- Self-diagnostics: say "run diagnostics" / "self check" for a report of
+  what's installed, what's missing, and what to fix
+- Optional local web dashboard at http://127.0.0.1:8000 (add an optional
+  shared token via `DASHBOARD_TOKEN` if you expose it beyond loopback)
 - Everything stays on your machine -- no telemetry, no cloud accounts
 
 ## Quick start
@@ -189,6 +194,9 @@ Assistant Lock password hashing, and the notes plugin:
 
 ## Troubleshooting
 
+- **First, say "run diagnostics"** (or "self check"). It reports which
+  packages/models/tools are missing and what to do -- the fastest way to
+  find out what's wrong on a fresh machine.
 - **PyAudio fails to install**: it needs a prebuilt wheel for your
   Python version; if pip can't find one, try
   `pip install pipwin && pipwin install pyaudio`.

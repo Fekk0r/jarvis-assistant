@@ -33,6 +33,10 @@ above), (b) pinned open-source sources, or (c) the user. Reading the web
 for *knowledge* is always allowed; executing code found by search is
 not.
 
+The always-on **audit log** (`data/jarvis.log`, rotating) records every
+action so a self-acting agent can be inspected after the fact -- this is
+for trust and debugging, not a gate.
+
 ## Open-source sources & provenance
 
 **GitHub — a primary skill source.** The agent browses the GitHub search
@@ -129,6 +133,31 @@ concurrently:
 
 Powerful plugins (files/shell/network/screen) are face-gated at runtime,
 mirroring the privileged built-in intents.
+
+## Known gaps (honest status)
+
+What is *not* yet done or proven -- so nobody mistakes this for finished:
+
+- **Not exercised on Windows yet.** Tray, hotkey, screen OCR, face auth,
+  mic/whisper, window control, shutdown, and the startup shortcut are
+  written to documented APIs but have never run on a real Windows
+  machine. First-run friction is expected; `run diagnostics` is the
+  fastest way to triage it.
+- **Skill "trial" is not an OS sandbox.** It is subprocess isolation +
+  timeout + temp cwd. Real OS-level isolation (Windows Sandbox /
+  restricted token) is the documented next hardening step.
+- **LLM-authored skills may use `files`.** The generated-code origin
+  policy allows `files`/`screen` (no shell/network). That is broad for
+  un-reviewed code; tighten per your risk appetite.
+- **Web dashboard trust boundary.** Loopback is safe; exposing
+  `HOST=0.0.0.0` extends trust to the LAN and combines with the ~25s
+  face-auth timeout. Use `DASHBOARD_TOKEN` if you expose it.
+- **Scheduled automations are pre-authorized at creation time** and fire
+  without a per-fire face check (dangerous intents are never auto-fired).
+- **English-only intents** even though Whisper transcribes many languages.
+- **No OS-level multi-user / profiles** and no packaging (exe) yet.
+- **Coverage**: orchestration, the web server, and all hardware/Windows
+  paths are not unit-tested (they need the real machine).
 
 All of it is local-and-free by default (`config.OLLAMA_HOST`), with no
 paid API keys anywhere; every network-capable piece degrades gracefully

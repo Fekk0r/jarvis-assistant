@@ -30,6 +30,14 @@ def get_face_cascade_path() -> str:
 # network with no login -- only do that on a network you trust.
 HOST = "127.0.0.1"
 PORT = 8000
+# Optional shared secret for the dashboard API. Empty = no token (fine for
+# loopback). If you expose HOST=0.0.0.0, SET THIS to a long random value
+# and send it as the "X-Jarvis-Token" header (or type it in the dashboard).
+DASHBOARD_TOKEN = ""
+
+# Persistent, rotating audit log (data/jarvis.log). This is the always-on
+# trail of everything Jarvis did -- recommended to leave enabled.
+LOG_FILE = "jarvis.log"
 
 WAKE_WORD = "jarvis"
 ALWAYS_ON_MIC = False  # if True, every heard phrase is treated as a command,

@@ -174,6 +174,13 @@ def parse_command(text: str, plugin_triggers=None):
         query = f"{target} {topic}".strip()
         return {"intent": "ask_documents", "arg": query}
 
+    # --- diagnostics / maintenance ---
+    if any(p in raw for p in ["run diagnostics", "self check", "check yourself", "system check", "run a self test", "what's wrong with you", "diagnose"]):
+        return {"intent": "doctor"}
+
+    if any(p in raw for p in ["reindex my files", "reindex files", "reindex documents", "rescan my files", "rescan documents", "refresh file index"]):
+        return {"intent": "reindex"}
+
     # --- self-evolution / suggestions ---
     if any(p in raw for p in ["analyze my activity", "what patterns do you see", "what should i automate", "self improve", "evolve", "any suggestions", "do you have any suggestions", "what suggestions", "list suggestions"]):
         if any(p in raw for p in ["any suggestions", "do you have any suggestions", "what suggestions", "list suggestions"]):

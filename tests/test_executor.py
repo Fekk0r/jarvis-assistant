@@ -68,6 +68,39 @@ class TestExecutorWiring(unittest.TestCase):
         self.assertTrue(out["success"])
         self.assertIn("don't have anything", out["message"])
 
+    def test_recall_uses_semantic_search(self):
+        # A synonym-folding embedder so "wifi" and "network" cluster.
+        class SynonymEmbedder:
+            def __init__(self):
+                self.syn = {"wifi": "network", "network": "network",
+                            "password": "password", "passcode": "password"}
+            def _tokens(self, text):
+                out = set()
+                for word in text.lower().split():
+                    out.add(self.syn.get(word, word))
+                return out
+            def embed(self, text):
+                toks = self._tokens(text)
+                return [1.0 if "network" in toks else 0.0,
+                        1.0 if "password" in toks else 0.0]
+
+        self.mem.embedder = SynonymEmbedder()
+        self.mem.remember_fact("network password", "hunter2")
+        out = self._cmd("what is the wifi password")
+        self.assertTrue(out["success"])
+        self.assertIn("hunter2", out["message"])
+
+    def test_doctor_and_reindex(self):
+        out = self._cmd("run diagnostics")
+        self.assertTrue(out["success"])
+        self.assertIn("Diagnostics:", out["message"])
+
+        # Reindex spawns a background thread and returns immediately.
+        self.ex.knowledge = None
+        out = self._cmd("reindex my files")
+        self.assertFalse(out["success"])  # knowledge unavailable -> friendly
+        self.assertIn("isn't available", out["message"])
+
     def test_schedule_remind_becomes_notify(self):
         import config
         from core.automation import AutomationManager

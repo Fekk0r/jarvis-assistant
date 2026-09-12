@@ -244,6 +244,12 @@ class ActionExecutor:
             results = self.memory.search_facts(query, limit=1)
             if results:
                 fact = results[0]
+            # Semantic fallback: exact/close keyword match failed, but the
+            # embeddings (if enabled) can still find the right fact.
+            elif getattr(self.memory, "embedder", None) is not None:
+                sem = self.memory.semantic_search(query, kind="fact", limit=1)
+                if sem:
+                    fact = sem[0]
         if fact:
             return {"success": True, "message": f"{fact['key']}: {fact['value']}."}
         return {"success": True,
@@ -425,6 +431,30 @@ class ActionExecutor:
             return {"success": True, "message": "No suggestions yet. Keep using me -- I'll find things to improve."}
         lines = [f"#{s['id']} {s['text']}" for s in suggestions[:8]]
         return {"success": True, "message": "Suggestions: " + " | ".join(lines)}
+
+    # ---- diagnostics / self check ----
+    def _do_doctor(self, arg, user, data):
+        from core.diagnostics import run_diagnostics, summarize
+        try:
+            checks = run_diagnostics()
+        except Exception as e:
+            return {"success": False, "message": f"Diagnostics failed: {e}"}
+        return {"success": True, "message": "Diagnostics: " + summarize(checks)}
+
+    def _do_reindex(self, arg, user, data):
+        if self.knowledge is None:
+            return {"success": False, "message": "Document search isn't available."}
+        import threading
+
+        def _work():
+            try:
+                n = self.knowledge.index_files()
+                add_log("knowledge", f"Manual reindex complete: {n} document(s).")
+            except Exception as e:
+                add_log("knowledge", f"Reindex failed: {e}")
+
+        threading.Thread(target=_work, daemon=True).start()
+        return {"success": True, "message": "Reindexing your files in the background."}
 
     # ---- screen reading (local OCR) ----
     def _do_read_screen(self, arg, user, data):
