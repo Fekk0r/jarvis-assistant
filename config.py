@@ -146,6 +146,19 @@ WEB_MAX_RESULTS = 5
 WEB_FETCH_TIMEOUT = 20
 # Skill acquisition from the open web (GitHub, Hugging Face, gists, ...).
 WEB_SKILL_DOWNLOAD = True
+# Which page fetcher to prefer. "auto" tries the strongest available and
+# falls back gracefully; "basic" = Scrapling Fetcher/requests; "stealth" =
+# Camoufox (anti-bot); "dynamic" = Playwright (JS-heavy pages).
+WEB_FETCHER = "auto"  # "auto" | "basic" | "stealth" | "dynamic"
+
+# --- agent reach (autonomous web grounding) ---
+# When enabled, an open question that no built-in command handles is
+# researched live (search + fetch) before/alongside the local LLM, so
+# the assistant reaches the web ON ITS OWN -- no "look up" needed. The
+# question text goes to DuckDuckGo, same as an explicit web search.
+AGENT_REACH_ENABLED = True
+AGENT_REACH_MAX_RESULTS = 3
+AGENT_REACH_MAX_PAGES = 2
 
 # --- system integration (Windows-first) ---
 ENABLE_TRAY = True                 # system-tray icon with a quick menu
@@ -200,7 +213,7 @@ PRIVILEGED_INTENTS = {
     "window", "list_windows", "file_search",
     "generate_plugin", "approve_plugin", "reject_plugin",
     "schedule", "list_schedules", "cancel_schedule",
-    "fetch_skill",
+    "fetch_skill", "ingest_url",
 }
 DANGEROUS_INTENTS = {"shutdown", "restart"}
 

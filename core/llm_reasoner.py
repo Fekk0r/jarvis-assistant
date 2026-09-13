@@ -189,6 +189,32 @@ def generate_plugin(description: str, template: str, model=None):
     return reply
 
 
+def answer_with_sources(question: str, sources, model=None, timeout=45):
+    """Grounded answer over live web sources. `sources` is a list of
+    (text, url). Returns None if the LLM is unreachable."""
+    if not sources:
+        return None
+    context = "\n\n".join(
+        f"[{i + 1}] ({url})\n{text}" for i, (text, url) in enumerate(sources)
+    )
+    system_prompt = (
+        "You are Jarvis, answering a question using web sources just "
+        "fetched. Use ONLY the provided excerpts. Cite the source URL(s) "
+        "in parentheses where relevant. If the excerpts don't answer the "
+        "question, say so plainly instead of guessing."
+    )
+    reply = _chat(
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"Sources:\n{context}\n\nQuestion: {question}"},
+        ],
+        model=model or model_for("chat"),
+        timeout=timeout,
+        options=options_for("chat"),
+    )
+    return reply
+
+
 def review_plugin(code: str, description: str, model=None):
     """ECC-inspired fresh-context self-review: a second, independent LLM
     pass judges the generated/downloaded skill before it runs. Returns a

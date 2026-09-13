@@ -78,5 +78,51 @@ class TestSearchGraceful(unittest.TestCase):
             w.requests = orig
 
 
+class TestAdaptorText(unittest.TestCase):
+    def test_prefers_get_all_text(self):
+        class Page:
+            def get_all_text(self, ignore_tags=None):
+                return "all text"
+            body = "<p>body</p>"
+        self.assertEqual(web._adaptor_text(Page()), "all text")
+
+    def test_falls_back_to_body(self):
+        class Page:
+            def get_all_text(self, ignore_tags=None):
+                raise AttributeError("nope")
+            body = "<p>body text</p>"
+        self.assertEqual(web._adaptor_text(Page()), "body text")
+
+
+class TestTieredFetch(unittest.TestCase):
+    def test_auto_ladder_uses_strongest_available(self):
+        from unittest import mock
+        with mock.patch.object(web, "_fetch_stealthy", return_value="stealth text") as stealth, \
+             mock.patch.object(web, "_fetch_dynamic") as dynamic, \
+             mock.patch.object(web, "_fetch_scrapling") as basic, \
+             mock.patch("config.WEB_FETCHER", "auto"):
+            self.assertEqual(web.fetch("https://example.com"), "stealth text")
+            stealth.assert_called_once()
+            dynamic.assert_not_called()
+            basic.assert_not_called()
+
+    def test_basic_falls_back_to_requests(self):
+        from unittest import mock
+        with mock.patch.object(web, "_fetch_scrapling", return_value=None) as basic, \
+             mock.patch.object(web, "_fetch_requests", return_value="plain text") as req, \
+             mock.patch("config.WEB_FETCHER", "basic"):
+            self.assertEqual(web.fetch("https://example.com"), "plain text")
+            basic.assert_called_once()
+            req.assert_called_once()
+
+
+class TestCrawl(unittest.TestCase):
+    def test_crawl_falls_back_to_fetch_when_crawl4ai_missing(self):
+        from unittest import mock
+        with mock.patch.object(web, "fetch", return_value="fetched text") as f:
+            self.assertEqual(web.crawl("https://example.com"), "fetched text")
+            f.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()

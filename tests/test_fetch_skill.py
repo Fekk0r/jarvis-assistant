@@ -44,6 +44,13 @@ class TestFetchSkillIntent(unittest.TestCase):
             {"intent": "fetch_skill", "arg": "weather"},
         )
 
+    def test_url_case_is_preserved(self):
+        # URL paths are case-sensitive; the parser must not lowercase them.
+        self.assertEqual(
+            parse_command("fetch skill https://github.com/User/Repo/blob/main/File.py"),
+            {"intent": "fetch_skill", "arg": "https://github.com/User/Repo/blob/main/File.py"},
+        )
+
     def test_get_agent(self):
         self.assertEqual(
             parse_command("get an agent to control my browser"),

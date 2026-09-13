@@ -25,11 +25,22 @@ def _has_any_word(raw: str, words) -> bool:
     return any(_has_word(raw, w) for w in words)
 
 
+def _extract_url(text: str):
+    """Pull the first http(s) URL out of `text` preserving its case
+    (URL paths are case-sensitive). Returns None if none found."""
+    m = re.search(r"https?://\S+", text or "")
+    if not m:
+        return None
+    return m.group(0).strip(".,)!\"'")
+
+
 def parse_command(text: str, plugin_triggers=None):
     raw = text.lower().strip()
+    orig = text.strip()
 
     if WAKE_WORD in raw:
         raw = raw.replace(WAKE_WORD, "").strip(" ,.!")
+        orig = re.sub(re.escape(WAKE_WORD), "", orig, flags=re.IGNORECASE).strip(" ,.!")
 
     if not raw:
         return {"intent": "unknown"}
@@ -208,7 +219,7 @@ def parse_command(text: str, plugin_triggers=None):
         r"(?:fetch|download|get|install|grab|pull) (?:a |an |the )?(?:skill|plugin|agent) "
         r"(?:from |at )?(https?://\S+)", raw)
     if fetch_url:
-        return {"intent": "fetch_skill", "arg": fetch_url.group(1).strip(".,)!")}
+        return {"intent": "fetch_skill", "arg": _extract_url(orig)}
 
     fetch_find = re.match(
         r"(?:find|search for|look for|get|download|fetch) (?:me )?(?:a |an )?"
@@ -216,9 +227,15 @@ def parse_command(text: str, plugin_triggers=None):
     if fetch_find:
         return {"intent": "fetch_skill", "arg": fetch_find.group(1).strip()}
 
+    ingest_match = re.match(
+        r"(?:ingest|index|add to (?:my |the )?(?:files|knowledge)|read into memory|remember this page) "
+        r"(https?://\S+)", raw)
+    if ingest_match:
+        return {"intent": "ingest_url", "arg": _extract_url(orig)}
+
     url_match = re.search(r"open (https?://\S+)", raw)
     if url_match:
-        return {"intent": "open_url", "arg": url_match.group(1)}
+        return {"intent": "open_url", "arg": _extract_url(orig)}
 
     if raw.startswith("search for") or raw.startswith("search ") or raw.startswith("google "):
         if "search for" in raw:

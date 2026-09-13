@@ -87,18 +87,51 @@ def _strip_tags(raw: str) -> str:
     return re.sub(r"[ \t\r\f\v]+", " ", raw).strip()
 
 
+def _adaptor_text(page) -> str:
+    """Extract clean text from a Scrapling response/adaptor object,
+    tolerating API differences across versions."""
+    try:
+        text = page.get_all_text(ignore_tags=("script", "style"))
+        if text:
+            return (text or "").strip()
+    except Exception:
+        pass
+    try:
+        return _strip_tags(getattr(page, "body", "") or "")
+    except Exception:
+        return ""
+
+
 def _fetch_scrapling(url: str):
-    """Try Scrapling (stealth fetcher); return text or None."""
+    """Try Scrapling's stealth TLS fetcher; return text or None."""
     try:
         from scrapling.fetchers import Fetcher
         page = Fetcher.get(url, timeout=30)
-        try:
-            text = page.get_all_text(ignore_tags=("script", "style"))
-        except Exception:
-            text = _strip_tags(getattr(page, "body", "") or "")
-        return (text or "").strip()
+        return _adaptor_text(page) or None
     except Exception as e:
-        add_log("web", f"Scrapling fetch failed, falling back: {e}")
+        add_log("web", f"Scrapling fetch failed: {e}")
+        return None
+
+
+def _fetch_stealthy(url: str):
+    """Camoufox-based stealth fetch (scrapling[fetchers]); anti-bot."""
+    try:
+        from scrapling.fetchers import StealthyFetcher
+        page = StealthyFetcher.fetch(url, timeout=30, headless=True)
+        return _adaptor_text(page) or None
+    except Exception as e:
+        add_log("web", f"StealthyFetcher (Camoufox) fetch failed: {e}")
+        return None
+
+
+def _fetch_dynamic(url: str):
+    """Playwright-based fetch for JS-rendered pages (scrapling[fetchers])."""
+    try:
+        from scrapling.fetchers import DynamicFetcher
+        page = DynamicFetcher.fetch(url, timeout=30, headless=True)
+        return _adaptor_text(page) or None
+    except Exception as e:
+        add_log("web", f"DynamicFetcher (Playwright) fetch failed: {e}")
         return None
 
 
@@ -119,17 +152,53 @@ def _fetch_requests(url: str):
 
 
 def fetch(url: str):
-    """Return clean text of a page, or None if it can't be fetched."""
+    """Return clean text of a page, or None if it can't be fetched.
+
+    The fetcher used is config.WEB_FETCHER; "auto" walks the ladder from
+    strongest to weakest and stops at the first success, so a machine
+    without Camoufox/Playwright still gets a basic fetch."""
     if not url or not str(url).lower().startswith(("http://", "https://")):
         add_log("web", f"refusing non-http url: {url}")
         return None
     if requests is None:
         add_log("web", "requests not installed; web fetch unavailable.")
         return None
-    text = _fetch_scrapling(str(url))
-    if not text:
-        text = _fetch_requests(str(url))
-    return (text or "").strip() or None
+
+    import config
+    ladder = {
+        "basic": [_fetch_scrapling, _fetch_requests],
+        "stealth": [_fetch_stealthy, _fetch_scrapling, _fetch_requests],
+        "dynamic": [_fetch_dynamic, _fetch_scrapling, _fetch_requests],
+        "auto": [_fetch_stealthy, _fetch_dynamic, _fetch_scrapling, _fetch_requests],
+    }
+    for fetcher in ladder.get(getattr(config, "WEB_FETCHER", "auto"), ladder["auto"]):
+        text = fetcher(str(url))
+        if text:
+            return text
+    return None
+
+
+def crawl(url: str):
+    """Return clean Markdown of a page/site via Crawl4AI when installed
+    (self-hosted, local), else fall back to fetch()."""
+    try:
+        import asyncio
+        from crawl4ai import AsyncWebCrawler
+
+        async def _go():
+            async with AsyncWebCrawler() as crawler:
+                result = await crawler.arun(url=str(url))
+                md = getattr(result, "markdown", None)
+                if md:
+                    return md
+                return getattr(result, "text", "") or ""
+
+        text = asyncio.run(_go())
+        if text and text.strip():
+            return text.strip()
+    except Exception as e:
+        add_log("web", f"Crawl4AI crawl failed, falling back to fetch: {e}")
+    return fetch(url)
 
 
 def rewrite_code_url(url: str) -> str:

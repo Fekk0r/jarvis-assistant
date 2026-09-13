@@ -153,6 +153,20 @@ class KnowledgeBase:
         add_log("knowledge", f"Indexed {indexed} document(s).")
         return indexed
 
+    def add_document(self, identifier: str, text: str) -> int:
+        """Index an arbitrary text blob under a stable identifier (e.g. a
+        fetched URL) so it joins the RAG corpus. Returns the number of
+        chunks stored."""
+        if not text or not text.strip():
+            return 0
+        chunks = chunk_text(text, self.chunk_size, self.chunk_overlap)
+        if not chunks:
+            return 0
+        import time
+        self.memory.upsert_document(str(identifier), time.time(), len(text),
+                                    chunks, embedder=self.embedder)
+        return len(chunks)
+
     def query(self, question: str, top_k: int = 4):
         """Return the most relevant chunks as [(text, path, similarity)].
 

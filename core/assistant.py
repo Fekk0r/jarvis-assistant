@@ -37,7 +37,7 @@ KNOWN_INTENTS = [
     "remind", "timer", "list_reminders", "cancel_reminder", "cancel_all_reminders",
     "schedule", "list_schedules", "cancel_schedule",
     "ask_documents", "analyze_activity", "list_suggestions",
-    "doctor", "reindex", "fetch_skill",
+    "doctor", "reindex", "fetch_skill", "ingest_url",
 ]
 
 
@@ -285,6 +285,22 @@ class JarvisAssistant:
         if intent_data.get("intent") in ("unknown", None, "chat"):
             with self._history_lock:
                 history = self.chat_history[-config.CHAT_HISTORY_CONTEXT:]
+
+            # Agent reach: when the question isn't a built-in command, the
+            # agent researches it live on its own (search + fetch) and
+            # answers from sources. Offline or "nothing found" falls back
+            # to the plain local model, so chat always works.
+            if config.AGENT_REACH_ENABLED:
+                try:
+                    from core import agent_reach
+                    grounded = agent_reach.answer(text)
+                except Exception as e:
+                    add_log("web", f"agent reach failed: {e}")
+                    grounded = None
+                if grounded and grounded.get("success"):
+                    self._log_episode("web", text)
+                    return self._finish(grounded)
+
             reply = llm_reasoner.chat_reply(
                 text,
                 history=history,

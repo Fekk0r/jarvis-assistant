@@ -110,13 +110,19 @@ concurrently:
   intents), `core/evolution.py` (episode pattern detection → suggestions
   → LLM-authored skills through the pipeline, fully automatic).
 - **Phase 5 — agent reach (web): DONE (first pass).** `core/web.py`
-  (search via DuckDuckGo HTML, page fetch via Scrapling with a plain
-  `requests` fallback — free, no API keys), `plugins/web.py` (the
-  "look up / fetch" chat skill), and the **`fetch_skill`** intent that
-  downloads a raw code file from a pinned URL (GitHub blob / gist /
-  Hugging Face) or a web search, then runs it through the full pipeline.
-  Downloaded code never executes straight off the wire — it lands in the
-  pipeline exactly like LLM-authored code.
+  (search via DuckDuckGo HTML; page fetch through a fetcher ladder —
+  Scrapling `Fetcher` → `StealthyFetcher`/Camoufox → `DynamicFetcher`/
+  Playwright → plain `requests` — plus a Crawl4AI `crawl()`; all free),
+  `core/agent_reach.py` (the **autonomous** loop: an open question is
+  searched + fetched + answered from live sources on its own — the
+  "reach", not just "access"), `plugins/web.py` ("look up / fetch"),
+  `plugins/browser_agent.py` (browser-use: operate a real browser to
+  complete multi-step web tasks), the **`fetch_skill`** intent (download
+  a raw code file from a pinned URL or search → full pipeline), and the
+  **`ingest_url`** intent (Crawl4AI → Markdown → chunks → RAG corpus).
+  Downloaded code never executes straight off the wire; read-only pages
+  are fetched into context, and only `ingest`/`fetch_skill` ever store
+  anything.
 
 ## Built so far (this branch)
 
@@ -138,10 +144,13 @@ concurrently:
 | `core/knowledge.py` | RAG over local files (txt/md/pdf/docx, chunking, embeddings) |
 | `core/automation.py` | recurring schedules (daily/weekly/interval) that fire intents |
 | `core/evolution.py` | episode pattern detection → suggestions → auto-authored skills |
-| `core/web.py` | web search (DuckDuckGo HTML) + page fetch (Scrapling w/ requests fallback), free |
+| `core/web.py` | web search (DuckDuckGo HTML) + tiered page fetch (Scrapling/Camoufox/Playwright/requests) + Crawl4AI `crawl()`, free |
+| `core/agent_reach.py` | autonomous search → fetch → grounded answer (the "reach" loop) |
 | `plugins/web.py` | "look up / fetch" chat skill — read-only web perception |
+| `plugins/browser_agent.py` | browser-use: operate a real browser to complete multi-step web tasks |
 | `core/skill_manager.py` +`review_plugin` | ECC-style fresh-context self-review gate before a non-user skill runs |
 | `fetch_skill` intent | download a skill from a pinned URL/search → scan → review → trial → install |
+| `ingest_url` intent | Crawl4AI → Markdown → chunks → RAG corpus |
 
 Powerful plugins (files/shell/network/screen) are face-gated at runtime,
 mirroring the privileged built-in intents.
@@ -204,6 +213,11 @@ adopt them natively:
   goes through the same pipeline as LLM-authored code; the origin policy
   treats `web` as full-trust (user's explicit choice) but provenance,
   scan, self-review, trial, and rollback still all apply.
+- **Agent reach grounds open questions automatically** (`AGENT_REACH_ENABLED`,
+  default on): a question that isn't a built-in command is searched +
+  fetched live. This sends the question text to DuckDuckGo, exactly like
+  an explicit web search — turn it off in `config.py` if you want
+  strictly offline chat.
 - **Offline-first default.** Network integrations are opt-in plugins
   that declare `PERMISSIONS = ["network", ...]`.
 - **Full system access** is the goal, but every action lands in an

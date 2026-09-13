@@ -21,6 +21,15 @@ keyboard>=0.13  # optional: push-to-talk global hotkey (Windows works out of the
 scrapling>=0.1
 scrapling[fetchers]
 
+# Optional: turn whole pages/sites into clean Markdown for RAG
+# (core/web.py -> crawl(); "ingest <url>" intent). Self-hosted, local.
+crawl4ai>=0.4
+
+# Optional: autonomous browser agent (plugins/browser_agent.py). Needs a
+# browser: after install run `playwright install chromium`.
+browser-use>=0.1
+playwright>=1.45
+
 # Optional, only needed if you wire in core/windows_hello.py (see README):
 # winsdk>=1.0
 # Optional, only needed for the OBS control plugin (plugins/obs_control.py):

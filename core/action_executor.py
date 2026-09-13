@@ -467,6 +467,22 @@ class ActionExecutor:
         return {"success": False,
                 "message": "I couldn't read the screen. Screen capture or OCR isn't available on this machine."}
 
+    # ---- web ingestion (Crawl4AI -> RAG) ----
+    def _do_ingest_url(self, arg, user, data):
+        if self.knowledge is None:
+            return {"success": False, "message": "Document search isn't available."}
+        from core import web
+        url = str(arg or "").strip()
+        if not url.lower().startswith(("http://", "https://")):
+            return {"success": False, "message": "Give me a URL, e.g. https://en.wikipedia.org/wiki/X"}
+        text = web.crawl(url)
+        if not text:
+            return {"success": False, "message": f"I couldn't read {url}."}
+        n = self.knowledge.add_document(url, text)
+        return {"success": True,
+                "message": f"Ingested {url} ({n} chunks). Ask me about it with "
+                           f"'search my files for <topic>'."}
+
     # ---- plugins / self-evolving ----
     def _do_plugin(self, arg, user, data):
         name = data.get("plugin")

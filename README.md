@@ -68,11 +68,19 @@ across modules and wired into a proper GUI instead of one big script.
 - Open-source skills & models from GitHub / Hugging Face, pinned by
   provenance (origin + ref + sha256) in the skill registry
 - Web reach ("agent reach"): "look up `<thing>`" / "fetch `<url>`"
-  searches and reads the web (Scrapling when installed, plain requests
-  otherwise — free, no keys). "fetch skill `<url>`" / "find me a skill
-  for `<thing>`" downloads a raw code file and runs it through the full
-  pipeline (scan → fresh-context self-review → trial → install → rollback);
-  downloaded code never executes straight off the wire
+  searches and reads the web (Scrapling → Camoufox stealth → Playwright
+  → plain requests, free, no keys). Open questions are **researched
+  automatically** — ask anything current and Jarvis searches + fetches +
+  answers from live sources on its own (toggle `AGENT_REACH_ENABLED`).
+  "fetch skill `<url>`" / "find me a skill for `<thing>`" downloads a raw
+  code file and runs it through the full pipeline (scan → fresh-context
+  self-review → trial → install → rollback); downloaded code never
+  executes straight off the wire
+- "ingest `<url>`" turns a page/site into searchable Markdown for the RAG
+  layer (Crawl4AI when installed, plain fetch otherwise)
+- Browser agent: "use the browser to `<task>`" drives a real browser via
+  browser-use + your local LLM to complete multi-step web tasks (needs
+  `pip install browser-use` + `playwright install chromium`)
 - Powerful skills (anything using files/shell/network/screen) require
   face auth before they run -- same gate as the built-in system actions
 - Screen reading: "what's on my screen" (local OCR -- Windows OCR, or
