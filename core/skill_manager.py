@@ -1,10 +1,10 @@
 """Skill Manager -- the autonomy pipeline that lets Jarvis acquire and
 install new skills with zero human prompts.
 
-A skill can come from four origins: 'user' (drop-in .py), 'generated'
-(the local LLM writes it), 'github', or 'huggingface' (pinned
-open-source). Every skill flows through the same pipeline, gated by
-config.AUTONOMY_LEVEL:
+A skill can come from five origins: 'user' (drop-in .py), 'generated'
+(the local LLM writes it), 'github', 'huggingface', or 'web' (the agent
+fetches a raw code file itself -- pinned URL, not free-text search).
+Every skill flows through the same pipeline, gated by config.AUTONOMY_LEVEL:
 
   0  draft only      -> write to plugins/pending/, stop
   1  + scan          -> static AST analysis; reject code that uses
@@ -13,6 +13,9 @@ config.AUTONOMY_LEVEL:
                         smoke assertions) before touching plugins/
   3  + install       -> write to plugins/, reload, verify it loaded
   4  + provenance    -> external origins must supply source + ref
+
+  5  + self-review   -> (ECC) a fresh-context LLM pass judges the code
+                        before it runs; a rejection blocks the install
 
 Safety is technical, not interactive: nothing here asks the user a
 question. Failures are recorded in the skill registry (memory) and the
@@ -161,12 +164,13 @@ print(json.dumps(result))
 
 
 class SkillManager:
-    def __init__(self, plugin_loader, memory=None, autonomy_level=None, data_dir=None):
+    def __init__(self, plugin_loader, memory=None, autonomy_level=None, data_dir=None, reviewer=None):
         self.loader = plugin_loader
         self.plugins_dir = plugin_loader.plugins_dir
         self.pending_dir = plugin_loader.pending_dir
         self.memory = memory
         self.level = config.AUTONOMY_LEVEL if autonomy_level is None else autonomy_level
+        self.reviewer = reviewer  # optional callable(code, description) -> {'ok','issues'} | None
         self.backups_dir = (data_dir or config.DATA_DIR) / "skill_backups"
         self.backups_dir.mkdir(parents=True, exist_ok=True)
 
@@ -177,7 +181,7 @@ class SkillManager:
         code = str(code)
         safe = safe_name(name)
 
-        if origin in ("github", "huggingface") and not (source and ref):
+        if origin in ("github", "huggingface", "web") and not (source and ref):
             msg = f"Skill origin '{origin}' requires provenance (source + ref)."
             self._record(safe, origin, source, ref, sha256, permissions, "failed", msg)
             return {"success": False, "status": "failed", "message": msg}
@@ -201,6 +205,23 @@ class SkillManager:
             if missing:
                 msg = f"Refusing '{safe}': code uses {sorted(missing)} but only declared {sorted(permissions)}."
                 self._record(safe, origin, source, ref, sha256, permissions, "failed", msg)
+                return {"success": False, "status": "failed", "message": msg}
+
+        # ECC-style fresh-context self-review: a second, independent LLM
+        # pass judges the code before it runs. 'user' skills are the user's
+        # own code, so they skip it. If the reviewer is unavailable (None
+        # result) we proceed -- technical review is one layer, not a wall.
+        if (origin != "user" and config.SELF_REVIEW_SKILLS and self.reviewer is not None
+                and self.level >= 2):
+            try:
+                review = self.reviewer(code, description=(source or safe))
+            except Exception as e:
+                add_log("skills", f"self-review raised: {e}")
+                review = None
+            if review and review.get("ok") is False:
+                msg = f"Refusing '{safe}': self-review rejected it -- {review.get('issues', 'no reason given')}"
+                self._record(safe, origin, source, ref, sha256, permissions, "failed", msg)
+                add_log("skills", msg)
                 return {"success": False, "status": "failed", "message": msg}
 
         # Level 0: draft only, human reviews.

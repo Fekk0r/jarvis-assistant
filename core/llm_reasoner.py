@@ -187,3 +187,47 @@ def generate_plugin(description: str, template: str, model=None):
             if reply.lower().startswith("python"):
                 reply = reply[6:]
     return reply
+
+
+def review_plugin(code: str, description: str, model=None):
+    """ECC-inspired fresh-context self-review: a second, independent LLM
+    pass judges the generated/downloaded skill before it runs. Returns a
+    dict like {'ok': bool, 'issues': str}, or None if the LLM is
+    unreachable (callers treat None as "no review available, proceed").
+
+    The reviewer is deliberately NOT shown the generation history -- a
+    fresh context catches mistakes the author's own context would
+    rationalize away. This is the "verify your own work" step of the
+    engineering loop.
+    """
+    system_prompt = (
+        "You are a strict, independent code reviewer. You are shown a Python "
+        "plugin for a local voice assistant. The plugin MUST define "
+        "PLUGIN_NAME, TRIGGERS, and a handle(text, context) -> dict function, "
+        "must import cleanly, and must NOT do anything destructive (no "
+        "deleting files, no network calls unless clearly required, no "
+        "subprocess use). Judge correctness and safety ONLY.\n"
+        'Respond with strict JSON only: {"ok": true, "issues": ""} or '
+        '{"ok": false, "issues": "why not"}. No markdown, no code fences.'
+    )
+    reply = _chat(
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"Request: {description}\n\nCode:\n{code}"},
+        ],
+        model=model or model_for("code"),
+        timeout=45,
+        options={"num_ctx": 4096, "temperature": 0.0},
+    )
+    if not reply:
+        return None
+    cleaned = reply.strip().strip("`")
+    if cleaned.lower().startswith("json"):
+        cleaned = cleaned[4:].strip()
+    try:
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, dict) and "ok" in parsed:
+            return {"ok": bool(parsed["ok"]), "issues": str(parsed.get("issues", ""))}
+    except json.JSONDecodeError:
+        add_log("llm", f"Could not parse skill review JSON: {reply[:200]}")
+    return None

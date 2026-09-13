@@ -109,6 +109,14 @@ concurrently:
   retrieval), `core/automation.py` (recurring schedules that fire stored
   intents), `core/evolution.py` (episode pattern detection → suggestions
   → LLM-authored skills through the pipeline, fully automatic).
+- **Phase 5 — agent reach (web): DONE (first pass).** `core/web.py`
+  (search via DuckDuckGo HTML, page fetch via Scrapling with a plain
+  `requests` fallback — free, no API keys), `plugins/web.py` (the
+  "look up / fetch" chat skill), and the **`fetch_skill`** intent that
+  downloads a raw code file from a pinned URL (GitHub blob / gist /
+  Hugging Face) or a web search, then runs it through the full pipeline.
+  Downloaded code never executes straight off the wire — it lands in the
+  pipeline exactly like LLM-authored code.
 
 ## Built so far (this branch)
 
@@ -130,6 +138,10 @@ concurrently:
 | `core/knowledge.py` | RAG over local files (txt/md/pdf/docx, chunking, embeddings) |
 | `core/automation.py` | recurring schedules (daily/weekly/interval) that fire intents |
 | `core/evolution.py` | episode pattern detection → suggestions → auto-authored skills |
+| `core/web.py` | web search (DuckDuckGo HTML) + page fetch (Scrapling w/ requests fallback), free |
+| `plugins/web.py` | "look up / fetch" chat skill — read-only web perception |
+| `core/skill_manager.py` +`review_plugin` | ECC-style fresh-context self-review gate before a non-user skill runs |
+| `fetch_skill` intent | download a skill from a pinned URL/search → scan → review → trial → install |
 
 Powerful plugins (files/shell/network/screen) are face-gated at runtime,
 mirroring the privileged built-in intents.
@@ -163,10 +175,35 @@ All of it is local-and-free by default (`config.OLLAMA_HOST`), with no
 paid API keys anywhere; every network-capable piece degrades gracefully
 to an offline fallback.
 
+## ECC — what we adopted, what we didn't
+
+[ECC](https://github.com/affaan-m/ECC) (agent-harness performance
+system: skills, instincts, memory, security, research-first dev) was
+evaluated. It is 800+ skills + rulesets written for *other* coding-agent
+harnesses (Claude Code / Codex / Opencode / Cursor), so vendoring it
+wholesale would drag in a foreign plugin format and a huge surface area.
+
+Instead, its **concepts** are already the shape of this codebase, so we
+adopt them natively:
+
+| ECC concept | Where it lives here |
+|---|---|
+| Plan before build | `ROADMAP.md` + per-phase design before code |
+| Verify changes with tests | `python -m unittest discover -s tests` — run on every change |
+| Self-review from a fresh context | `llm_reasoner.review_plugin` gate in `SkillManager` (`SELF_REVIEW_SKILLS`) |
+| Remember what matters | SQLite memory (`core/memory.py`) + audit log (`core/logging_utils.py`) |
+| Turn wins into reusable skills | `core/evolution.py` → `SkillManager` pipeline |
+
 ## Decisions (fixed for now)
 
 - **Windows-only** this phase; a portability layer (OS backend
   interface) is planned but later.
+- **Hardware pinned**: 20 GB RAM / 6 GB VRAM / 1 TB Samsung 980 NVMe —
+  model recommendations in `ENGINE.md` target this machine.
+- **Web reach is read-only by default** (search + fetch). Acquired *code*
+  goes through the same pipeline as LLM-authored code; the origin policy
+  treats `web` as full-trust (user's explicit choice) but provenance,
+  scan, self-review, trial, and rollback still all apply.
 - **Offline-first default.** Network integrations are opt-in plugins
   that declare `PERMISSIONS = ["network", ...]`.
 - **Full system access** is the goal, but every action lands in an

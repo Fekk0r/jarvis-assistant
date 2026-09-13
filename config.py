@@ -71,6 +71,14 @@ USE_LLM_FALLBACK = True
 #   code    -- the self-coding loop (writing new skills)
 #   embed   -- semantic memory (embeddings)
 #   vision  -- screen OCR fallback
+# Defaults below are small and work out-of-the-box ("ollama pull llama3.2").
+# For THIS machine (20 GB RAM / 6 GB VRAM / 1 TB Samsung 980 NVMe) the
+# strongest recommended chat/code model is Qwen3-30B-A3B *abliterated*
+# (30B MoE, ~3B active/token, IQ2/IQ3 GGUF). Import it once and swap in:
+#   ollama create qwen3-30b-a3b-abliterated -f Modelfile
+#   CHAT_MODEL = "qwen3-30b-a3b-abliterated"
+#   CODE_MODEL = "qwen3-30b-a3b-abliterated"
+# Exact pull/import steps + faster fallbacks: see ENGINE.md.
 CHAT_MODEL = "llama3.2"
 INTENT_MODEL = "llama3.2"
 CODE_MODEL = "llama3.2"
@@ -112,12 +120,32 @@ AUTONOMY_LEVEL = 4
 # Permissions each skill origin may auto-use. 'generated' (local LLM)
 # is deliberately the strictest: LLM-drafted code must not run shell
 # commands or hit the network, because no human or repo reviewed it.
+# 'web' is user-chosen full trust (the user explicitly wants autonomous
+# acquisition); provenance + scan + trial + rollback still apply.
 SKILL_ORIGIN_POLICY = {
     "user": {"files", "network", "shell", "screen"},
     "generated": {"files", "screen"},
     "github": {"files", "network", "shell", "screen"},
     "huggingface": {"files", "network", "shell", "screen"},
+    "web": {"files", "network", "shell", "screen"},
 }
+
+# ECC-inspired self-review: before a non-user skill is installed, a second
+# LLM pass reviews it from a fresh context. A failed review blocks install.
+SELF_REVIEW_SKILLS = True
+
+# --- web access ("agent reach") ---
+# The agent can search the web and read pages to fill gaps in its own
+# knowledge. Read-only by default; downloaded *code* always goes through
+# the skill pipeline (provenance -> scan -> trial -> install -> rollback).
+# Search uses DuckDuckGo's HTML endpoint (free, no API key); fetching a
+# page uses Scrapling when installed, else plain requests.
+WEB_ENABLED = True
+WEB_SEARCH_URL = "https://html.duckduckgo.com/html/"
+WEB_MAX_RESULTS = 5
+WEB_FETCH_TIMEOUT = 20
+# Skill acquisition from the open web (GitHub, Hugging Face, gists, ...).
+WEB_SKILL_DOWNLOAD = True
 
 # --- system integration (Windows-first) ---
 ENABLE_TRAY = True                 # system-tray icon with a quick menu
@@ -172,6 +200,7 @@ PRIVILEGED_INTENTS = {
     "window", "list_windows", "file_search",
     "generate_plugin", "approve_plugin", "reject_plugin",
     "schedule", "list_schedules", "cancel_schedule",
+    "fetch_skill",
 }
 DANGEROUS_INTENTS = {"shutdown", "restart"}
 

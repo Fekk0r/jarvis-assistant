@@ -37,7 +37,7 @@ KNOWN_INTENTS = [
     "remind", "timer", "list_reminders", "cancel_reminder", "cancel_all_reminders",
     "schedule", "list_schedules", "cancel_schedule",
     "ask_documents", "analyze_activity", "list_suggestions",
-    "doctor", "reindex",
+    "doctor", "reindex", "fetch_skill",
 ]
 
 
@@ -81,7 +81,12 @@ class JarvisAssistant:
 
         self.plugins = PluginLoader(config.PLUGINS_DIR)
         self.skill_manager = SkillManager(
-            self.plugins, memory=self.memory, autonomy_level=config.AUTONOMY_LEVEL
+            self.plugins,
+            memory=self.memory,
+            autonomy_level=config.AUTONOMY_LEVEL,
+            # ECC-style fresh-context self-review of non-user skills before
+            # they run. None result (LLM down) is treated as "no review".
+            reviewer=(llm_reasoner.review_plugin if config.SELF_REVIEW_SKILLS else None),
         )
 
         # Timers/reminders: a persistent scheduler that speaks when a

@@ -203,6 +203,19 @@ def parse_command(text: str, plugin_triggers=None):
     if reject_match:
         return {"intent": "reject_plugin", "arg": reject_match.group(1).strip()}
 
+    # --- skill acquisition from the open web (agent reach) ---
+    fetch_url = re.match(
+        r"(?:fetch|download|get|install|grab|pull) (?:a |an |the )?(?:skill|plugin|agent) "
+        r"(?:from |at )?(https?://\S+)", raw)
+    if fetch_url:
+        return {"intent": "fetch_skill", "arg": fetch_url.group(1).strip(".,)!")}
+
+    fetch_find = re.match(
+        r"(?:find|search for|look for|get|download|fetch) (?:me )?(?:a |an )?"
+        r"(?:skill|plugin|agent) (?:for|to|that|which|who can|that can|to help me) (.+)", raw)
+    if fetch_find:
+        return {"intent": "fetch_skill", "arg": fetch_find.group(1).strip()}
+
     url_match = re.search(r"open (https?://\S+)", raw)
     if url_match:
         return {"intent": "open_url", "arg": url_match.group(1)}

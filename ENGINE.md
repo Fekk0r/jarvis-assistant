@@ -37,6 +37,48 @@ for full speed):
 Rule of thumb: **fit the whole model in VRAM, or you pay in speed.** A
 partially-offloaded 14B is usually slower than a fully-resident 8B.
 
+## This machine (pinned)
+
+> **20 GB RAM · 6 GB VRAM · 1 TB Samsung 980 NVMe.** Recorded in the repo
+> so recommendations stay matched to the actual hardware, not a guess.
+
+The 6 GB VRAM slot caps what runs fully on-GPU, but **20 GB RAM + a fast
+NVMe changes the calculus**: you can run a **MoE (mixture-of-experts)
+model with partial offload** and still get usable speed, because only the
+active experts (~3B params/token) are touched per token.
+
+**Recommended — chat/code (strongest fit):**
+`Qwen3-30B-A3B` **abliterated** — a 30B MoE with ~3B active per token.
+At `IQ2`/`IQ3` GGUF quants it's ~8–14 GB on disk and runs on this box
+with offload, yet reasons far above any dense 7–8B:
+
+```bash
+# huihui-ai build (well-regarded abliteration):
+#   https://huggingface.co/huihui-ai/Huihui-Qwen3-30B-A3B-abliterated
+# community-favoured alternative (lowest hallucination of the 4 tested):
+#   https://huggingface.co/mradermacher/Qwen3-30B-A3B-abliterated-erotic-i1-GGUF
+ollama create qwen3-30b-a3b-abliterated -f Modelfile   # FROM ./...IQ3_M.gguf
+```
+
+**Comfortable fallback (speed):** `Qwen3-8B` abliterated
+(Josiefied-Qwen3-8B-abliterated) or Dolphin-Phi 2.7B for near-instant
+replies. Fully fits in VRAM.
+
+**Newer but heavier (needs the NVMe + RAM, borderline):** GLM-4.7-Flash
+Heretic (30B MoE / 3B active, ~14 GB Q4) and Qwen3.6-35B-A3B (~14 GB
+Q2_K_P) exceed 6 GB VRAM and only work with aggressive CPU/RAM offload —
+slower, but the strongest. Try them if the 30B-A3B feels thin.
+
+**Optional "deep think" tier:** [Colibri](https://github.com/JustVugg/colibri)
+is a pure-C MoE-only server that streams experts straight from NVMe — it
+can run huge models (e.g. GLM-5.2 744B) in ~25 GB RAM. Cold-generation is
+~0.05–0.1 tok/s, so treat it as an occasional deep-thought channel
+(`coli serve` exposes an OpenAI-compatible endpoint; point a role at it
+via `base_url`), not the everyday model.
+
+**Rest of the roles:** `intent` = tiny (Qwen3-4B / llama3.2), `embed` =
+`nomic-embed-text`, `vision` = `moondream` (faster than llava).
+
 ## Uncensored models (local, free)
 
 "Uncensored" in the local-LLM world means the refusal direction has been
@@ -106,12 +148,15 @@ It removes *refusals*, not *limitations*:
 ## Recommended starting config
 
 ```python
-# Small GPU (6–8 GB VRAM) or fast CPU:
-CHAT_MODEL   = "qwen2.5-abliterated"   # 7B Q4_K_M, imported above
-INTENT_MODEL = "llama3.2"              # or qwen2.5:3b
-CODE_MODEL   = "qwen2.5-coder:7b"
+# THIS machine (20 GB RAM / 6 GB VRAM / 1 TB NVMe) -- see pinned section:
+CHAT_MODEL   = "qwen3-30b-a3b-abliterated"   # 30B MoE, ~3B active, IQ3 GGUF
+CODE_MODEL   = "qwen3-30b-a3b-abliterated"   # same MoE; or qwen2.5-coder:7b
+INTENT_MODEL = "qwen3:4b"                    # tiny + fast
 EMBED_MODEL  = "nomic-embed-text"
-VISION_MODEL = "moondream"             # 1.8B, faster than llava
+VISION_MODEL = "moondream"                   # 1.8B, faster than llava
+
+# Speed fallback (fully VRAM-resident):
+#   CHAT_MODEL = "josiefied-qwen3-8b-abliterated"
 ```
 
 If you're CPU-only, drop `CHAT_MODEL` to a 3B abliterated build and keep

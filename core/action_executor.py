@@ -516,6 +516,57 @@ class ActionExecutor:
             return {"success": True, "message": "No pending plugins waiting for review."}
         return {"success": True, "message": "Pending plugins: " + ", ".join(pending)}
 
+    def _do_fetch_skill(self, arg, user, data):
+        """Acquire a skill from the open web ('agent reach').
+
+        Two forms:
+          * "fetch skill <url>" -- pin a raw code URL (GitHub/HuggingFace
+            blob, gist, raw file) and download it.
+          * "find me a skill for <thing>" -- search the web, take the top
+            hit, and download it.
+
+        Code flows through the full pipeline (provenance -> scan ->
+        self-review -> trial -> install -> rollback); it never executes
+        straight from the download. See core/skill_manager.py.
+        """
+        import re as _re
+
+        from core import web
+        from core.skill_manager import plugin_name_of, safe_name
+
+        if self.skill_manager is None:
+            return {"success": False, "message": "Skill pipeline isn't available."}
+        if not self.config.WEB_ENABLED:
+            return {"success": False, "message": "Web access is disabled in config."}
+
+        target = str(arg or "").strip()
+        if not target:
+            return {"success": False, "message": "Give me a URL or a thing to find a skill for."}
+
+        url = target if target.lower().startswith(("http://", "https://")) else None
+        if url is None:
+            results = web.search(f"{target} github python skill", limit=3)
+            if not results:
+                return {"success": False, "message": f"I couldn't find a skill for '{target}' online."}
+            # Prefer a pinned code-hosting link when one of the results is.
+            url = next((r["url"] for r in results
+                        if "github.com" in r["url"] or "huggingface.co" in r["url"] or "gist.github" in r["url"]),
+                       results[0]["url"])
+
+        code = web.fetch_code(url)
+        if not code:
+            return {"success": False, "message": f"I couldn't download code from {url}."}
+        if _re.match(r"\s*(<!doctype|<html|<head|<body)", code, _re.IGNORECASE):
+            return {"success": False,
+                    "message": f"{url} looks like a page, not a raw code file. Give me a raw URL."}
+
+        name = plugin_name_of(code) or safe_name(url.rstrip("/").split("/")[-1].replace(".py", ""))
+        result = self.skill_manager.install(name, code, origin="web", source=url, ref=url)
+        if result.get("success"):
+            result["message"] = f"Fetched '{name}' from the web: {result.get('message', 'done')}"
+        return result
+
+
     def _do_approve_plugin(self, arg, user, data):
         return self.plugins.approve(str(arg))
 

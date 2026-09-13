@@ -33,7 +33,10 @@ across modules and wired into a proper GUI instead of one big script.
   ask Jarvis to learn a new skill, the local LLM drafts a plugin file,
   but it always lands in `plugins/pending/` -- nothing runs until you
   read it and approve it. Generated code would otherwise run with the
-  same access as the rest of the assistant: your PC.
+  same access as the rest of the assistant: your PC. *(At autonomy level
+  4 the pipeline instead auto-scans, self-reviews with a fresh LLM
+  context, trials, installs, and rolls back on failure — no prompts,
+  per the user's explicit choice; the technical gates remain.)*
 
 ## Features
 
@@ -64,6 +67,12 @@ across modules and wired into a proper GUI instead of one big script.
   (persisted in the memory DB; speaks when they come due)
 - Open-source skills & models from GitHub / Hugging Face, pinned by
   provenance (origin + ref + sha256) in the skill registry
+- Web reach ("agent reach"): "look up `<thing>`" / "fetch `<url>`"
+  searches and reads the web (Scrapling when installed, plain requests
+  otherwise — free, no keys). "fetch skill `<url>`" / "find me a skill
+  for `<thing>`" downloads a raw code file and runs it through the full
+  pipeline (scan → fresh-context self-review → trial → install → rollback);
+  downloaded code never executes straight off the wire
 - Powerful skills (anything using files/shell/network/screen) require
   face auth before they run -- same gate as the built-in system actions
 - Screen reading: "what's on my screen" (local OCR -- Windows OCR, or
@@ -187,8 +196,10 @@ data/                       created at runtime -- face model, logs, screenshots
 
 ## Tests
 
-A small, dependency-free test suite covers the command parser, the
-Assistant Lock password hashing, and the notes plugin:
+A dependency-free test suite (~200 tests) covers the command parser, the
+skill pipeline (scan/trial/install/rollback + self-review), memory,
+automations, RAG, the model router, web search parsing, the web plugin,
+and skill acquisition:
 
 ```
 .venv\Scripts\python -m unittest discover -s tests

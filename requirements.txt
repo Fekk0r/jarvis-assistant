@@ -15,6 +15,12 @@ winshell>=0.6
 requests>=2.31
 keyboard>=0.13  # optional: push-to-talk global hotkey (Windows works out of the box)
 
+# Optional: stealthy web fetching for the "agent reach" layer (core/web.py).
+# Falls back to plain requests if absent; `scrapling[fetchers]` adds the
+# StealthyFetcher (Camoufox) / DynamicFetcher (Playwright) extras.
+scrapling>=0.1
+scrapling[fetchers]
+
 # Optional, only needed if you wire in core/windows_hello.py (see README):
 # winsdk>=1.0
 # Optional, only needed for the OBS control plugin (plugins/obs_control.py):
