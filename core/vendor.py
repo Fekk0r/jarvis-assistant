@@ -1,0 +1,35 @@
+"""Path helpers for third-party code vendored under vendor/ (injected
+from GitHub). Lets the assistant use a vendored copy as a fallback when
+the equivalent pip/npm package isn't installed, so the "agent reach"
+tools work even on a machine that hasn't run pip install.
+
+Vendored here:
+  vendor/Scrapling/            github.com/D4Vinci/Scrapling        (BSD-3)
+  vendor/TencentDB-Agent-Memory/ github.com/TencentCloud/TencentDB-Agent-Memory (MIT)
+  vendor/ponytail/             github.com/DietrichGebert/ponytail  (MIT)
+"""
+import sys
+from pathlib import Path
+
+VENDOR_DIR = Path(__file__).resolve().parent.parent / "vendor"
+
+
+def ensure_vendor_path(*names):
+    """Ensure each vendor/<name> directory is on sys.path (so `import`
+    finds packages inside them). Returns VENDOR_DIR."""
+    for name in names:
+        p = VENDOR_DIR / name
+        if p.is_dir() and str(p) not in sys.path:
+            sys.path.insert(0, str(p))
+    return VENDOR_DIR
+
+
+def ensure_scrapling():
+    """Make the vendored Scrapling package importable (fallback to pip)."""
+    ensure_vendor_path("Scrapling")
+    return VENDOR_DIR / "Scrapling"
+
+
+def vendored(*names):
+    """Return the paths of vendored items, filtering to those that exist."""
+    return [p for p in (VENDOR_DIR / n for n in names) if p.exists()]

@@ -105,6 +105,8 @@ def _adaptor_text(page) -> str:
 def _fetch_scrapling(url: str):
     """Try Scrapling's stealth TLS fetcher; return text or None."""
     try:
+        from core.vendor import ensure_scrapling
+        ensure_scrapling()  # vendored copy from GitHub, fallback to pip
         from scrapling.fetchers import Fetcher
         page = Fetcher.get(url, timeout=30)
         return _adaptor_text(page) or None
@@ -116,6 +118,8 @@ def _fetch_scrapling(url: str):
 def _fetch_stealthy(url: str):
     """Camoufox-based stealth fetch (scrapling[fetchers]); anti-bot."""
     try:
+        from core.vendor import ensure_scrapling
+        ensure_scrapling()
         from scrapling.fetchers import StealthyFetcher
         page = StealthyFetcher.fetch(url, timeout=30, headless=True)
         return _adaptor_text(page) or None
@@ -127,6 +131,8 @@ def _fetch_stealthy(url: str):
 def _fetch_dynamic(url: str):
     """Playwright-based fetch for JS-rendered pages (scrapling[fetchers])."""
     try:
+        from core.vendor import ensure_scrapling
+        ensure_scrapling()
         from scrapling.fetchers import DynamicFetcher
         page = DynamicFetcher.fetch(url, timeout=30, headless=True)
         return _adaptor_text(page) or None

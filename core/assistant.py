@@ -89,6 +89,17 @@ class JarvisAssistant:
             reviewer=(llm_reasoner.review_plugin if config.SELF_REVIEW_SKILLS else None),
         )
 
+        # Layered long-term memory (TencentDB Agent Memory port): records
+        # L0 conversations, distills L1 facts / L2 scenes / L3 persona in
+        # the background, and recalls them before answering.
+        self.layered = None
+        if config.TENCENT_MEMORY_ENABLED:
+            try:
+                from core.tencent_memory import LayeredMemory
+                self.layered = LayeredMemory(self.memory)
+            except Exception as e:
+                add_log("memory", f"layered memory disabled: {e}")
+
         # Timers/reminders: a persistent scheduler that speaks when a
         # reminder comes due.
         self.reminders = ReminderManager(self.memory, on_due=self._on_reminder_due)
@@ -251,6 +262,15 @@ class JarvisAssistant:
         with self._history_lock:
             self.chat_history.append({"role": "user", "content": text})
 
+        # Layered memory (TencentDB port): record the turn; every N turns
+        # distillation (L1 facts / L2 scenes / L3 persona) runs in the
+        # background.
+        if self.layered is not None:
+            try:
+                self.layered.on_turn("user", text, l1_every_n=config.TENCENT_L1_EVERY_N)
+            except Exception as e:
+                add_log("memory", f"turn recording failed: {e}")
+
         # A pending dangerous action waits for an explicit yes/no. Only a
         # whole short affirmation/negation counts (so "yes, tell me a joke"
         # can't confirm a shutdown), and the wake word is stripped first so
@@ -301,10 +321,20 @@ class JarvisAssistant:
                     self._log_episode("web", text)
                     return self._finish(grounded)
 
+            # Recall relevant memories (top-down: persona -> scenes -> facts)
+            # and let the local model answer with them in view.
+            memory_ctx = ""
+            if self.layered is not None:
+                try:
+                    memory_ctx = self.layered.compose_context(text)
+                except Exception as e:
+                    add_log("memory", f"memory recall failed: {e}")
+
             reply = llm_reasoner.chat_reply(
                 text,
                 history=history,
                 source=source,
+                context=memory_ctx,
             )
             self._log_episode("chat", text)
             return self._finish({"success": True, "message": reply})
@@ -339,6 +369,11 @@ class JarvisAssistant:
         with self._history_lock:
             self.chat_history.append({"role": "assistant", "content": message})
             self._save_chat_history()
+        if self.layered is not None:
+            try:
+                self.layered.record("assistant", message)
+            except Exception as e:
+                add_log("memory", f"assistant turn recording failed: {e}")
         return result
 
     def voice_loop(self):

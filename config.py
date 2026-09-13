@@ -110,6 +110,19 @@ MEMORY_DB = "jarvis_memory.db"
 # or unreachable, memory falls back to keyword search automatically.
 EMBED_ENABLED = True
 
+# --- layered memory (TencentDB Agent Memory port, core/tencent_memory.py) ---
+# L0 raw conversations -> L1 atomic facts -> L2 scenes -> L3 persona, with
+# hybrid keyword+embedding recall (RRF). Distillation runs in the
+# background after every TENCENT_L1_EVERY_N conversation turns.
+TENCENT_MEMORY_ENABLED = True
+TENCENT_L1_EVERY_N = 5
+
+# --- self-coding discipline (Ponytail, core/ponytail.py) ---
+# Injects the "lazy senior dev" decision ladder (YAGNI -> reuse -> stdlib
+# -> platform -> installed dep -> one line -> minimum) into the code
+# generation + self-review prompts, from vendor/ponytail/AGENTS.md.
+PONYTAIL_ENABLED = True
+
 # --- autonomy: how far the self-coding pipeline goes without asking ---
 # 0 = draft to plugins/pending only (human reviews)
 # 1 = + static permission scan (reject undeclared capabilities)

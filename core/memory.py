@@ -118,6 +118,21 @@ CREATE TABLE IF NOT EXISTS chunks (
     text TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_path);
+
+-- Layered long-term memory (TencentDB Agent Memory design: L2 / L3).
+-- L0 = episodes (raw conversations), L1 = facts (atomic), below.
+CREATE TABLE IF NOT EXISTS scenes (
+    name TEXT PRIMARY KEY,
+    summary TEXT NOT NULL,
+    keywords TEXT,
+    created_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS personas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    markdown TEXT NOT NULL,
+    updated_at TEXT
+);
 """
 
 
@@ -243,6 +258,26 @@ class MemoryStore:
             if fact:
                 out.append(fact)
         return out
+
+    def list_facts(self, source: str = None, limit: int = 200):
+        """Return all facts (optionally filtered by source), newest-ish
+        first. Used by the L1->L2 scene aggregator."""
+        conn = self._connect()
+        try:
+            if source:
+                rows = conn.execute(
+                    "SELECT key, value, source, confidence FROM facts "
+                    "WHERE source = ? ORDER BY last_accessed_at DESC LIMIT ?",
+                    (source, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT key, value, source, confidence FROM facts "
+                    "ORDER BY last_accessed_at DESC LIMIT ?", (limit,)
+                ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
 
     def forget_fact(self, key: str) -> bool:
         key = key.strip().lower()
@@ -723,5 +758,81 @@ class MemoryStore:
         try:
             row = conn.execute("SELECT COUNT(*) AS c FROM documents").fetchone()
             return row["c"]
+        finally:
+            conn.close()
+
+    # -------------------------------------------------------- scenes (L2)
+    def add_scene(self, name: str, summary: str, keywords: list = None) -> None:
+        """Upsert a recurring-scenario scene (L2 of the layered memory)."""
+        name = name.strip().lower()
+        if not name:
+            raise ValueError("scene name cannot be empty")
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "INSERT OR REPLACE INTO scenes (name, summary, keywords, created_at) "
+                    "VALUES (?, ?, ?, ?)",
+                    (name, str(summary),
+                     json.dumps(keywords) if keywords else None, _now()),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def list_scenes(self, limit: int = 50):
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT name, summary, keywords, created_at FROM scenes ORDER BY created_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            out = []
+            for r in rows:
+                d = dict(r)
+                try:
+                    d["keywords"] = json.loads(d["keywords"]) if d["keywords"] else []
+                except Exception:
+                    d["keywords"] = []
+                out.append(d)
+            return out
+        finally:
+            conn.close()
+
+    def search_scenes(self, query: str, limit: int = 5):
+        query = query.strip().lower()
+        if not query:
+            return []
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT name, summary, keywords FROM scenes WHERE name LIKE ? OR summary LIKE ? LIMIT ?",
+                (f"%{query}%", f"%{query}%", limit),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    # ------------------------------------------------------- persona (L3)
+    def set_persona(self, markdown: str) -> None:
+        with self._write_lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "INSERT INTO personas (markdown, updated_at) VALUES (?, ?)",
+                    (str(markdown), _now()),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def get_persona(self):
+        """Return the latest persona Markdown, or None."""
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT markdown, updated_at FROM personas ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            return dict(row) if row else None
         finally:
             conn.close()

@@ -151,6 +151,9 @@ concurrently:
 | `core/skill_manager.py` +`review_plugin` | ECC-style fresh-context self-review gate before a non-user skill runs |
 | `fetch_skill` intent | download a skill from a pinned URL/search → scan → review → trial → install |
 | `ingest_url` intent | Crawl4AI → Markdown → chunks → RAG corpus |
+| `core/tencent_memory.py` | TencentDB Agent Memory port: L0→L3 layered memory + hybrid RRF recall |
+| `core/ponytail.py` | Ponytail "lazy senior dev" minimalism injected into the self-coding loop |
+| `core/vendor.py` | vendored GitHub source (Scrapling/TencentDB/ponytail) on `sys.path` |
 
 Powerful plugins (files/shell/network/screen) are face-gated at runtime,
 mirroring the privileged built-in intents.
@@ -183,6 +186,17 @@ What is *not* yet done or proven -- so nobody mistakes this for finished:
 All of it is local-and-free by default (`config.OLLAMA_HOST`), with no
 paid API keys anywhere; every network-capable piece degrades gracefully
 to an offline fallback.
+
+## Injected from GitHub (vendored under `vendor/`)
+
+Three repos are cloned (shallow) into `vendor/` and integrated natively —
+the actual source is committed, not just referenced by pip/npm name:
+
+| Repo | License | How it's injected |
+|---|---|---|
+| `D4Vinci/Scrapling` | BSD-3 | `core/vendor.py` puts `vendor/Scrapling` on `sys.path`; `core/web.py` imports Scrapling from the vendored copy as a fallback to pip (`Fetcher` / `StealthyFetcher`/Camoufox / `DynamicFetcher`/Playwright). |
+| `TencentCloud/TencentDB-Agent-Memory` | MIT | `core/tencent_memory.py` is a **native Python port** of its L0→L3 layered memory + hybrid (keyword+embedding, RRF) recall, running on our SQLite + Ollama — no Node/Docker. The original TS engine stays in `vendor/` as the reference. |
+| `DietrichGebert/ponytail` | MIT | `core/ponytail.py` loads `vendor/ponytail/AGENTS.md` verbatim and injects the "lazy senior dev" decision ladder into `generate_plugin` + the self-review prompt. |
 
 ## ECC — what we adopted, what we didn't
 

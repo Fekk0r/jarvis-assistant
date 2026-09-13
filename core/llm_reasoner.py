@@ -100,12 +100,15 @@ def classify_intent(text: str, available_intents: list, model=None):
     return None
 
 
-def chat_reply(text: str, model=None, history=None, source="ui"):
+def chat_reply(text: str, model=None, history=None, source="ui", context=None):
     """General conversational fallback when nothing else matches.
 
     `source` tailors reply length/style: voice replies get read aloud, so
     they stay short; typed replies (gui/web) can be fuller and more
-    detailed since the user is reading, not listening."""
+    detailed since the user is reading, not listening.
+
+    `context` is an optional block (e.g. recalled memories or web sources)
+    injected so the reply is grounded in what the agent already knows."""
     if source == "voice":
         style = "Keep answers short (1-3 sentences) since they will be spoken aloud."
     else:
@@ -116,13 +119,15 @@ def chat_reply(text: str, model=None, history=None, source="ui"):
         )
 
     messages = list(history or [])
-    messages.append({
-        "role": "system",
-        "content": (
-            "You are Jarvis, a helpful assistant running entirely locally on "
-            f"the user's own Windows PC -- no cloud, no accounts. {style}"
-        ),
-    })
+    system = (
+        "You are Jarvis, a helpful assistant running entirely locally on "
+        f"the user's own Windows PC -- no cloud, no accounts. {style}"
+    )
+    if context:
+        system += (
+            f"\n\nRelevant memory / context (use it if it helps, ignore if not):\n{context}"
+        )
+    messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": text})
     reply = _chat(messages, model=model or model_for("chat"),
                   options=options_for("chat"))
@@ -169,6 +174,8 @@ def generate_plugin(description: str, template: str, model=None):
         "delete files, or run shell commands. Respond with the raw Python "
         "file contents only -- no markdown fences, no explanation."
     )
+    from core.ponytail import minimalism_instruction
+    system_prompt = minimalism_instruction() + system_prompt
 
     reply = _chat(
         [
@@ -233,6 +240,8 @@ def review_plugin(code: str, description: str, model=None):
         "must import cleanly, and must NOT do anything destructive (no "
         "deleting files, no network calls unless clearly required, no "
         "subprocess use). Judge correctness and safety ONLY.\n"
+        "Also reject needless bloat: unnecessary abstractions, dead code, or "
+        "boilerplate that a shorter solution would avoid.\n"
         'Respond with strict JSON only: {"ok": true, "issues": ""} or '
         '{"ok": false, "issues": "why not"}. No markdown, no code fences.'
     )
