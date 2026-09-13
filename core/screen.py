@@ -5,7 +5,7 @@ OCR tries, in order:
 
 1. Windows.Media.Ocr via the optional `winsdk` package -- built into
    Windows, no model download, best zero-cost option on Windows.
-2. A local vision model via Ollama (config.OCR_VISION_MODEL, e.g.
+2. A local vision model via Ollama (the 'vision' role in config, e.g.
    `ollama pull llava`) -- portable fallback.
 
 Everything degrades gracefully: if none of these are available,
@@ -85,19 +85,21 @@ def _ocr_ollama(image) -> str:
     """OCR via a local Ollama vision model. Returns '' if unavailable."""
     if requests is None:
         return ""
-    import config
+    from core.model_router import base_url, keep_alive, model_for, options_for
     buf = io.BytesIO()
     image.save(buf, format="PNG")
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
     try:
         resp = requests.post(
-            (config.OLLAMA_HOST or "http://localhost:11434").rstrip("/") + "/api/generate",
+            base_url() + "/api/generate",
             json={
-                "model": config.OCR_VISION_MODEL,
+                "model": model_for("vision"),
                 "prompt": "Read all the visible text on this screen image. "
                           "Return only the text, nothing else.",
                 "images": [b64],
                 "stream": False,
+                "keep_alive": keep_alive(),
+                "options": options_for("vision"),
             },
             timeout=60,
         )

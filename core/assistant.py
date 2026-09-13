@@ -74,9 +74,8 @@ class JarvisAssistant:
         if config.EMBED_ENABLED:
             try:
                 from core.embeddings import OllamaEmbedder
-                self.memory.embedder = OllamaEmbedder(
-                    base_url=config.OLLAMA_HOST, model=config.EMBED_MODEL
-                )
+                # model + host resolve through the router (config EMBED_MODEL / OLLAMA_HOST)
+                self.memory.embedder = OllamaEmbedder()
             except Exception as e:
                 add_log("memory", f"embeddings disabled: {e}")
 
@@ -274,7 +273,7 @@ class JarvisAssistant:
         intent_data = parse_command(text, plugin_triggers=self.plugins.triggers())
 
         if intent_data.get("intent") == "unknown" and config.USE_LLM_FALLBACK:
-            llm_intent = llm_reasoner.classify_intent(low, KNOWN_INTENTS, model=config.OLLAMA_MODEL)
+            llm_intent = llm_reasoner.classify_intent(low, KNOWN_INTENTS)
             if llm_intent and llm_intent.get("intent") not in (None, "chat", "unknown"):
                 intent_data = llm_intent
 
@@ -283,7 +282,6 @@ class JarvisAssistant:
                 history = self.chat_history[-config.CHAT_HISTORY_CONTEXT:]
             reply = llm_reasoner.chat_reply(
                 text,
-                model=config.OLLAMA_MODEL,
                 history=history,
                 source=source,
             )

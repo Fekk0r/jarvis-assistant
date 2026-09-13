@@ -54,13 +54,45 @@ WHISPER_LANGUAGE = None       # None = auto-detect (good for mixed Arabic/French
                                # or force a code like "en", "fr", "ar" for speed/accuracy
 
 # --- local LLM (Ollama, http://localhost:11434) ---
-# OLLAMA_HOST is where the LLM/embedding/vision APIs live. Default is a
-# local, free Ollama install. It can also point at any OpenAI-compatible
-# base URL (self-hosted or a free endpoint) -- no paid API keys are ever
-# required or hardcoded.
+# OLLAMA_HOST is where the models live. Default is a local, free Ollama
+# install. It can also point at any server that speaks the Ollama HTTP
+# API (e.g. llama.cpp server, or a self-hosted/free endpoint) -- no paid
+# API keys are ever required or hardcoded.
 OLLAMA_HOST = "http://localhost:11434"
 USE_LLM_FALLBACK = True
+
+# One model per role. Different tasks have very different size/speed
+# needs, so the assistant uses a *router* (core/model_router.py) instead
+# of one model for everything. See ENGINE.md for per-hardware
+# recommendations (including uncensored/abliterated options).
+#
+#   chat    -- open conversation + grounded answers over your files
+#   intent  -- fast command classification (tiny model is ideal)
+#   code    -- the self-coding loop (writing new skills)
+#   embed   -- semantic memory (embeddings)
+#   vision  -- screen OCR fallback
+CHAT_MODEL = "llama3.2"
+INTENT_MODEL = "llama3.2"
+CODE_MODEL = "llama3.2"
+EMBED_MODEL = "nomic-embed-text"   # ollama pull nomic-embed-text
+VISION_MODEL = "llava"             # ollama pull llava
+
+# Backwards-compatible alias: any role left unset falls back to this.
 OLLAMA_MODEL = "llama3.2"
+
+# Generation options sent to the model (Ollama "options" field). Smaller
+# context = less RAM + faster. Lower temperature = more predictable.
+MODEL_OPTIONS = {
+    "num_ctx": 4096,
+    "temperature": 0.7,
+    "top_p": 0.9,
+}
+# Intent classification must be fast and deterministic.
+INTENT_OPTIONS = {"num_ctx": 2048, "temperature": 0.0}
+# Keep the model resident in RAM this long (Ollama keep_alive) so replies
+# don't pay a reload penalty on every turn.
+OLLAMA_KEEP_ALIVE = "30m"
+
 CHAT_HISTORY_CONTEXT = 20   # recent messages fed to the LLM as context each turn
 CHAT_HISTORY_LIMIT = 200    # messages kept in data/chat_history.json across restarts
 
@@ -69,10 +101,6 @@ MEMORY_DB = "jarvis_memory.db"
 # Semantic (embedding) retrieval, fully local via Ollama. When disabled
 # or unreachable, memory falls back to keyword search automatically.
 EMBED_ENABLED = True
-EMBED_MODEL = "nomic-embed-text"   # ollama pull nomic-embed-text
-# Optional local vision model used for screen OCR when Windows OCR
-# isn't available: ollama pull llava
-OCR_VISION_MODEL = "llava"
 
 # --- autonomy: how far the self-coding pipeline goes without asking ---
 # 0 = draft to plugins/pending only (human reviews)

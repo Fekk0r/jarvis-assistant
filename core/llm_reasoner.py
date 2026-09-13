@@ -3,15 +3,17 @@ and pull a model first:
 
     ollama pull llama3.2
 
-Used for two things:
-1. Turning free-form speech/text into a structured intent when the fast
-   keyword parser in intent_parser.py doesn't recognize the command.
-2. Open-ended conversation when nothing else matches at all.
+Used for four jobs, each routed to its own model (see core/model_router.py
+and ENGINE.md):
 
-Everything here degrades gracefully -- if Ollama isn't reachable,
-callers get None (or a friendly message) back instead of a crash, and
-every built-in command and plugin keeps working via the rule-based
-parser regardless.
+1. classify_intent    -- free-form speech -> structured intent (tiny model)
+2. chat_reply         -- open-ended conversation
+3. answer_with_context-- grounded answers over the user's files (RAG)
+4. generate_plugin    -- the self-coding loop (writing new skills)
+
+Everything degrades gracefully -- if Ollama isn't reachable, callers get
+None (or a friendly message) instead of a crash, and every built-in
+command keeps working via the rule-based parser regardless.
 """
 import json
 
@@ -20,41 +22,48 @@ try:
 except ImportError:
     requests = None
 
-import config
 from core.logging_utils import add_log
+from core.model_router import base_url, keep_alive, model_for, options_for
 
-# Local & free by default; config.OLLAMA_HOST can point at any
-# OpenAI-compatible base URL (self-hosted or a free endpoint).
-OLLAMA_URL = (config.OLLAMA_HOST or "http://localhost:11434").rstrip("/") + "/api/chat"
-DEFAULT_MODEL = config.OLLAMA_MODEL
 TIMEOUT = 20
 
 
-def _chat(messages, model=DEFAULT_MODEL, timeout=TIMEOUT):
+def _chat(messages, model=None, timeout=TIMEOUT, options=None):
     if requests is None:
         add_log("llm", "requests not installed; LLM calls unavailable.")
         return None
+    model = model or model_for("chat")
+    payload = {
+        "model": model,
+        "messages": messages,
+        "stream": False,
+        "keep_alive": keep_alive(),
+    }
+    if options:
+        payload["options"] = options
     try:
         resp = requests.post(
-            OLLAMA_URL,
-            json={"model": model, "messages": messages, "stream": False},
+            base_url() + "/api/chat",
+            json=payload,
             timeout=timeout,
         )
         resp.raise_for_status()
         data = resp.json()
         return data.get("message", {}).get("content", "").strip()
     except requests.exceptions.ConnectionError:
-        add_log("llm", "Ollama not reachable at localhost:11434. Is it running?")
+        add_log("llm", f"Ollama not reachable at {base_url()}. Is it running?")
         return None
     except Exception as e:
         add_log("llm", f"LLM call failed: {e}")
         return None
 
 
-def classify_intent(text: str, available_intents: list, model=DEFAULT_MODEL):
+def classify_intent(text: str, available_intents: list, model=None):
     """Maps free text onto one of Jarvis's known intents. Returns a
     dict like {"intent": ..., "arg": ...}, or None if the LLM is
-    unavailable or its reply can't be parsed as JSON."""
+    unavailable or its reply can't be parsed as JSON.
+
+    Uses the small, fast 'intent' model by default."""
     intent_list = ", ".join(available_intents)
     system_prompt = (
         "You convert a spoken command into ONE JSON object and nothing else. "
@@ -70,7 +79,9 @@ def classify_intent(text: str, available_intents: list, model=DEFAULT_MODEL):
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": text},
         ],
-        model=model,
+        model=model or model_for("intent"),
+        timeout=15,
+        options=options_for("intent"),
     )
     if not reply:
         return None
@@ -89,13 +100,12 @@ def classify_intent(text: str, available_intents: list, model=DEFAULT_MODEL):
     return None
 
 
-def chat_reply(text: str, model=DEFAULT_MODEL, history=None, source="ui"):
+def chat_reply(text: str, model=None, history=None, source="ui"):
     """General conversational fallback when nothing else matches.
 
     `source` tailors reply length/style: voice replies get read aloud, so
     they stay short; typed replies (gui/web) can be fuller and more
-    detailed since the user is reading, not listening.
-    """
+    detailed since the user is reading, not listening."""
     if source == "voice":
         style = "Keep answers short (1-3 sentences) since they will be spoken aloud."
     else:
@@ -114,11 +124,12 @@ def chat_reply(text: str, model=DEFAULT_MODEL, history=None, source="ui"):
         ),
     })
     messages.append({"role": "user", "content": text})
-    reply = _chat(messages, model=model)
+    reply = _chat(messages, model=model or model_for("chat"),
+                  options=options_for("chat"))
     return reply or "I couldn't reach the local language model. Is Ollama running?"
 
 
-def answer_with_context(question: str, chunks, model=DEFAULT_MODEL, timeout=45):
+def answer_with_context(question: str, chunks, model=None, timeout=45):
     """Grounded answer over retrieved document chunks. `chunks` is a list
     of (text, path). Returns None if the LLM is unreachable."""
     if not chunks:
@@ -137,19 +148,19 @@ def answer_with_context(question: str, chunks, model=DEFAULT_MODEL, timeout=45):
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Excerpts:\n{context}\n\nQuestion: {question}"},
         ],
-        model=model,
+        model=model or model_for("chat"),
         timeout=timeout,
+        options=options_for("chat"),
     )
     return reply
 
 
-def generate_plugin(description: str, template: str, model=DEFAULT_MODEL):
+def generate_plugin(description: str, template: str, model=None):
     """'Self-evolving' plugin drafting: asks the LLM to write a new
     plugin file implementing `description`, following `template`'s
-    interface. The result is only ever written to plugins/pending/ for
-    a human to read -- see plugin_loader.py. The instruction below is a
-    soft nudge to the model, not a security boundary; the pending/
-    review step is the actual safety mechanism."""
+    interface. Uses the 'code' model. The result is only ever written to
+    plugins/pending/ (or run through the skill-manager pipeline), so the
+    review/trial step is the actual safety mechanism."""
     system_prompt = (
         "You write a single self-contained Python file implementing a plugin "
         "for a local voice assistant. Follow this exact interface:\n\n"
@@ -164,8 +175,9 @@ def generate_plugin(description: str, template: str, model=DEFAULT_MODEL):
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Write a plugin that: {description}"},
         ],
-        model=model,
+        model=model or model_for("code"),
         timeout=60,
+        options=options_for("code"),
     )
 
     if reply:

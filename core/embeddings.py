@@ -10,6 +10,8 @@ so keyword search takes over.
 import math
 
 from core.logging_utils import add_log
+from core.model_router import base_url as _default_base_url
+from core.model_router import keep_alive, model_for
 
 try:
     import requests
@@ -42,9 +44,9 @@ def cosine_similarity(a, b) -> float:
 
 
 class OllamaEmbedder:
-    def __init__(self, base_url="http://localhost:11434", model="nomic-embed-text", timeout=20):
-        self.base_url = (base_url or "http://localhost:11434").rstrip("/")
-        self.model = model
+    def __init__(self, base_url=None, model=None, timeout=20):
+        self.base_url = (base_url or _default_base_url()).rstrip("/")
+        self.model = model or model_for("embed")
         self.timeout = timeout
 
     def embed(self, text: str):
@@ -55,7 +57,7 @@ class OllamaEmbedder:
         try:
             resp = requests.post(
                 f"{self.base_url}/api/embeddings",
-                json={"model": self.model, "prompt": text},
+                json={"model": self.model, "prompt": text, "keep_alive": keep_alive()},
                 timeout=self.timeout,
             )
             resp.raise_for_status()

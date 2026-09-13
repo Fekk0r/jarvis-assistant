@@ -129,9 +129,11 @@ install.bat also offers to add Jarvis to Windows startup.
 
 Everything tunable lives in `config.py`: the wake word, face-match
 confidence threshold, which Whisper model size to load, which Ollama
-model to use, which actions require face auth, how often the file
-index refreshes, and your custom app shortcuts (also editable at
-runtime via `data/apps.json`, same format as the `APPS` dict).
+model to use (one per role — see `ENGINE.md` for hardware sizing and
+uncensored model recommendations), which actions require face auth, how
+often the file index refreshes, and your custom app shortcuts (also
+editable at runtime via `data/apps.json`, same format as the `APPS`
+dict).
 
 `HOST` defaults to `127.0.0.1` (this PC only) for the web dashboard.
 Changing it to `0.0.0.0` exposes the dashboard -- including

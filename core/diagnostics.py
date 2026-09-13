@@ -65,8 +65,14 @@ def run_diagnostics():
 
     ollama = ollama_status()
     checks["ollama"] = ollama
-    checks["chat_model_present"] = config.OLLAMA_MODEL in ollama["models"]
-    checks["embed_model_present"] = config.EMBED_MODEL in ollama["models"]
+    from core.model_router import model_for
+    checks["chat_model"] = model_for("chat")
+    checks["intent_model"] = model_for("intent")
+    checks["code_model"] = model_for("code")
+    checks["embed_model"] = model_for("embed")
+    checks["vision_model"] = model_for("vision")
+    checks["chat_model_present"] = checks["chat_model"] in ollama["models"]
+    checks["embed_model_present"] = checks["embed_model"] in ollama["models"]
 
     return checks
 
@@ -93,9 +99,9 @@ def summarize(checks: dict) -> str:
     else:
         lines.append(f"Ollama reachable ({len(ollama.get('models', []))} models)")
         if not checks.get("chat_model_present"):
-            lines.append(f"chat model '{config.OLLAMA_MODEL}' not pulled yet")
+            lines.append(f"chat model '{checks.get('chat_model', '?')}' not pulled yet")
         if not checks.get("embed_model_present"):
-            lines.append(f"embedding model '{config.EMBED_MODEL}' not pulled yet")
+            lines.append(f"embedding model '{checks.get('embed_model', '?')}' not pulled yet")
 
     if not checks.get("face_model"):
         lines.append("no face model -- run scripts/enroll_face.py")

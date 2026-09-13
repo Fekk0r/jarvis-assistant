@@ -349,8 +349,7 @@ class ActionExecutor:
         # Grounded answer via the local LLM when available.
         if self.llm is not None and hasattr(self.llm, "answer_with_context"):
             answer = self.llm.answer_with_context(
-                question, [(text, path) for text, path, _sim in chunks],
-                model=self.config.OLLAMA_MODEL)
+                question, [(text, path) for text, path, _sim in chunks])
             if answer:
                 return {"success": True, "message": answer}
 
