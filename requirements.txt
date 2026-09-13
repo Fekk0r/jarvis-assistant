@@ -30,6 +30,14 @@ crawl4ai>=0.4
 browser-use>=0.1
 playwright>=1.45
 
+# Optional: self-hosted Firecrawl crawl API (core/web.py -> crawl()).
+# Vendored SDK under vendor/firecrawl-py is used when this isn't installed.
+firecrawl-py>=1.0
+
+# Optional: full Agent-Reach diagnostics (vendor/Agent-Reach, needs PyYAML).
+# The Jina-Reader hot path works without it; doctor() degrades gracefully.
+pyyaml>=6.0
+
 # Optional, only needed if you wire in core/windows_hello.py (see README):
 # winsdk>=1.0
 # Optional, only needed for the OBS control plugin (plugins/obs_control.py):

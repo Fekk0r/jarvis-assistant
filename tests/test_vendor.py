@@ -12,8 +12,10 @@ class TestVendor(unittest.TestCase):
     def test_vendor_dir_exists(self):
         self.assertTrue(vendor.VENDOR_DIR.is_dir())
 
-    def test_three_repos_vendored(self):
-        for name in ("Scrapling", "TencentDB-Agent-Memory", "ponytail"):
+    def test_repos_vendored(self):
+        for name in ("Scrapling", "TencentDB-Agent-Memory", "ponytail",
+                     "Agent-Reach", "firecrawl", "firecrawl-py", "voicebox",
+                     "openwork"):
             self.assertTrue((vendor.VENDOR_DIR / name).is_dir(), name)
 
     def test_ensure_vendor_path_adds_to_sys_path(self):
@@ -25,6 +27,14 @@ class TestVendor(unittest.TestCase):
         self.assertTrue(path.is_dir())
         # The vendored package source should be importable by name.
         self.assertTrue((path / "scrapling").is_dir())
+
+    def test_ensure_agent_reach(self):
+        path = vendor.ensure_agent_reach()
+        self.assertTrue((path / "agent_reach").is_dir())
+
+    def test_ensure_firecrawl_sdk(self):
+        path = vendor.ensure_firecrawl_sdk()
+        self.assertTrue((path / "firecrawl").is_dir())
 
     def test_vendored_filters_missing(self):
         paths = vendor.vendored("Scrapling", "does-not-exist")

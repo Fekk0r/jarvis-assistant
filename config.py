@@ -163,6 +163,19 @@ WEB_SKILL_DOWNLOAD = True
 # falls back gracefully; "basic" = Scrapling Fetcher/requests; "stealth" =
 # Camoufox (anti-bot); "dynamic" = Playwright (JS-heavy pages).
 WEB_FETCHER = "auto"  # "auto" | "basic" | "stealth" | "dynamic"
+# Jina Reader (from Panniantong/Agent-Reach's web channel): read any URL
+# as Markdown with zero keys. Tried in the "auto" ladder.
+WEB_JINA_ENABLED = True
+
+# Firecrawl (self-hosted crawl API, vendored firecrawl-py SDK). Off unless
+# you run the Firecrawl server; when enabled it's tried after Crawl4AI.
+FIRECRAWL_ENABLED = False
+FIRECRAWL_API_URL = "http://localhost:3002"
+FIRECRAWL_API_KEY = "fc-local"
+
+# Voicebox (jamiepine/voicebox, vendored): local AI voice studio / TTS.
+# The plugin talks to a running Voicebox backend (FastAPI).
+VOICEBOX_URL = "http://localhost:8000"
 
 # --- agent reach (autonomous web grounding) ---
 # When enabled, an open question that no built-in command handles is

@@ -7,6 +7,11 @@ Vendored here:
   vendor/Scrapling/            github.com/D4Vinci/Scrapling        (BSD-3)
   vendor/TencentDB-Agent-Memory/ github.com/TencentCloud/TencentDB-Agent-Memory (MIT)
   vendor/ponytail/             github.com/DietrichGebert/ponytail  (MIT)
+  vendor/Agent-Reach/          github.com/Panniantong/Agent-Reach  (MIT)
+  vendor/firecrawl/            github.com/firecrawl/firecrawl      (MIT/AGPL see repo)
+  vendor/firecrawl-py/         github.com/firecrawl/firecrawl-py   (MIT)
+  vendor/voicebox/             github.com/jamiepine/voicebox       (MIT)
+  vendor/openwork/             github.com/modelstudioai/openwork   (MIT)
 """
 import sys
 from pathlib import Path
@@ -28,6 +33,18 @@ def ensure_scrapling():
     """Make the vendored Scrapling package importable (fallback to pip)."""
     ensure_vendor_path("Scrapling")
     return VENDOR_DIR / "Scrapling"
+
+
+def ensure_agent_reach():
+    """Make the vendored Agent-Reach package importable (fallback to pip)."""
+    ensure_vendor_path("Agent-Reach")
+    return VENDOR_DIR / "Agent-Reach"
+
+
+def ensure_firecrawl_sdk():
+    """Make the vendored firecrawl-py SDK importable (fallback to pip)."""
+    ensure_vendor_path("firecrawl-py")
+    return VENDOR_DIR / "firecrawl-py"
 
 
 def vendored(*names):

@@ -157,6 +157,51 @@ def _fetch_requests(url: str):
         return None
 
 
+def _fetch_jina(url: str):
+    """Read a URL as Markdown via Jina Reader (https://r.jina.ai/<url>),
+    the same mechanism Panniantong/Agent-Reach's 'web' channel uses. Free,
+    no keys, stdlib-only."""
+    import config
+    if not getattr(config, "WEB_JINA_ENABLED", True):
+        return None
+    try:
+        import urllib.request
+        req = urllib.request.Request(
+            f"https://r.jina.ai/{url}",
+            headers={"User-Agent": "Mozilla/5.0 (Jarvis local assistant)",
+                     "Accept": "text/plain"},
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = resp.read(5 * 1024 * 1024)
+        return body.decode("utf-8", errors="replace").strip() or None
+    except Exception as e:
+        add_log("web", f"Jina Reader fetch failed: {e}")
+        return None
+
+
+def _fetch_firecrawl(url: str):
+    """Scrape a URL through a self-hosted Firecrawl server using the
+    vendored firecrawl-py SDK. Returns Markdown, or None when disabled/
+    unreachable."""
+    import config
+    if not getattr(config, "FIRECRAWL_ENABLED", False):
+        return None
+    try:
+        from core.vendor import ensure_firecrawl_sdk
+        ensure_firecrawl_sdk()
+        from firecrawl import FirecrawlApp
+        app = FirecrawlApp(
+            api_key=getattr(config, "FIRECRAWL_API_KEY", "fc-local"),
+            api_url=getattr(config, "FIRECRAWL_API_URL", "http://localhost:3002"),
+        )
+        result = app.scrape_url(url, params={"formats": ["markdown"]})
+        md = result.get("markdown") if isinstance(result, dict) else None
+        return md.strip() if md else None
+    except Exception as e:
+        add_log("web", f"Firecrawl scrape failed: {e}")
+        return None
+
+
 def fetch(url: str):
     """Return clean text of a page, or None if it can't be fetched.
 
@@ -175,7 +220,8 @@ def fetch(url: str):
         "basic": [_fetch_scrapling, _fetch_requests],
         "stealth": [_fetch_stealthy, _fetch_scrapling, _fetch_requests],
         "dynamic": [_fetch_dynamic, _fetch_scrapling, _fetch_requests],
-        "auto": [_fetch_stealthy, _fetch_dynamic, _fetch_scrapling, _fetch_requests],
+        "auto": [_fetch_stealthy, _fetch_dynamic, _fetch_scrapling,
+                 _fetch_jina, _fetch_requests],
     }
     for fetcher in ladder.get(getattr(config, "WEB_FETCHER", "auto"), ladder["auto"]):
         text = fetcher(str(url))
@@ -185,8 +231,8 @@ def fetch(url: str):
 
 
 def crawl(url: str):
-    """Return clean Markdown of a page/site via Crawl4AI when installed
-    (self-hosted, local), else fall back to fetch()."""
+    """Return clean Markdown of a page/site. Tries Crawl4AI (self-hosted),
+    then Firecrawl (if enabled), then falls back to fetch()."""
     try:
         import asyncio
         from crawl4ai import AsyncWebCrawler
@@ -203,7 +249,11 @@ def crawl(url: str):
         if text and text.strip():
             return text.strip()
     except Exception as e:
-        add_log("web", f"Crawl4AI crawl failed, falling back to fetch: {e}")
+        add_log("web", f"Crawl4AI crawl failed: {e}")
+
+    firecrawl = _fetch_firecrawl(str(url))
+    if firecrawl:
+        return firecrawl
     return fetch(url)
 
 

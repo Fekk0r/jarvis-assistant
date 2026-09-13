@@ -197,6 +197,10 @@ the actual source is committed, not just referenced by pip/npm name:
 | `D4Vinci/Scrapling` | BSD-3 | `core/vendor.py` puts `vendor/Scrapling` on `sys.path`; `core/web.py` imports Scrapling from the vendored copy as a fallback to pip (`Fetcher` / `StealthyFetcher`/Camoufox / `DynamicFetcher`/Playwright). |
 | `TencentCloud/TencentDB-Agent-Memory` | MIT | `core/tencent_memory.py` is a **native Python port** of its L0→L3 layered memory + hybrid (keyword+embedding, RRF) recall, running on our SQLite + Ollama — no Node/Docker. The original TS engine stays in `vendor/` as the reference. |
 | `DietrichGebert/ponytail` | MIT | `core/ponytail.py` loads `vendor/ponytail/AGENTS.md` verbatim and injects the "lazy senior dev" decision ladder into `generate_plugin` + the self-review prompt. |
+| `Panniantong/Agent-Reach` | MIT | `core/agent_reach_gateway.py` bridges it: its "web" channel mechanism (Jina Reader → Markdown) is ported into `core/web.py::_fetch_jina` and used in the fetch ladder; `doctor()` runs Agent-Reach's own diagnostics for the 13+ platform channels. |
+| `firecrawl/firecrawl` (+ `firecrawl-py` SDK) | MIT | `core/web.py::_fetch_firecrawl` scrapes via the self-hosted Firecrawl server using the vendored SDK, tried in `crawl()` after Crawl4AI (`FIRECRAWL_ENABLED`). |
+| `jamiepine/voicebox` | MIT | `plugins/voicebox.py` talks to a running Voicebox backend (FastAPI, vendored `backend/`) for local AI TTS / cloned voices — "voicebox status" / "speak with voicebox …". |
+| `modelstudioai/openwork` | MIT | vendored as **reference only** (`LICENSE`/`README`/`AGENTS.md`): it's a standalone TypeScript/Electron desktop agent app, not code our Python stack can import. |
 
 ## ECC — what we adopted, what we didn't
 

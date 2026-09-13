@@ -119,9 +119,58 @@ class TestTieredFetch(unittest.TestCase):
 class TestCrawl(unittest.TestCase):
     def test_crawl_falls_back_to_fetch_when_crawl4ai_missing(self):
         from unittest import mock
-        with mock.patch.object(web, "fetch", return_value="fetched text") as f:
+        with mock.patch.object(web, "fetch", return_value="fetched text") as f, \
+             mock.patch.object(web, "_fetch_firecrawl", return_value=None):
             self.assertEqual(web.crawl("https://example.com"), "fetched text")
             f.assert_called_once()
+
+    def test_crawl_uses_firecrawl_when_enabled(self):
+        from unittest import mock
+        with mock.patch.object(web, "_fetch_firecrawl", return_value="# markdown") as fc:
+            self.assertEqual(web.crawl("https://example.com"), "# markdown")
+            fc.assert_called_once()
+
+
+class TestJina(unittest.TestCase):
+    def test_jina_disabled_returns_none(self):
+        from unittest import mock
+        with mock.patch("config.WEB_JINA_ENABLED", False):
+            self.assertIsNone(web._fetch_jina("https://example.com"))
+
+    def test_jina_reads_markdown(self):
+        from unittest import mock
+        class FakeResp:
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+            def read(self, n):
+                return b"# Hello"
+        with mock.patch("config.WEB_JINA_ENABLED", True), \
+             mock.patch("urllib.request.urlopen", return_value=FakeResp()):
+            self.assertEqual(web._fetch_jina("https://example.com"), "# Hello")
+
+    def test_jina_failure_returns_none(self):
+        from unittest import mock
+        with mock.patch("config.WEB_JINA_ENABLED", True), \
+             mock.patch("urllib.request.urlopen", side_effect=Exception("down")):
+            self.assertIsNone(web._fetch_jina("https://example.com"))
+
+
+class TestFirecrawl(unittest.TestCase):
+    def test_disabled_returns_none(self):
+        from unittest import mock
+        with mock.patch("config.FIRECRAWL_ENABLED", False):
+            self.assertIsNone(web._fetch_firecrawl("https://example.com"))
+
+    def test_sdk_scrape(self):
+        from unittest import mock
+        fake_app = mock.Mock()
+        fake_app.scrape_url.return_value = {"markdown": "# scraped"}
+        with mock.patch("config.FIRECRAWL_ENABLED", True), \
+             mock.patch("core.vendor.ensure_firecrawl_sdk"), \
+             mock.patch("firecrawl.FirecrawlApp", return_value=fake_app):
+            self.assertEqual(web._fetch_firecrawl("https://example.com"), "# scraped")
 
 
 if __name__ == "__main__":
