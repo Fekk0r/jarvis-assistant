@@ -1,0 +1,16 @@
+{
+  "project": "OpenWolf",
+  "source": "https://github.com/cytostack/openwolf",
+  "commit": "06ed8813efb27ced3523467ef594d64c9caf45a8",
+  "license": "AGPL-3.0-only",
+  "version": "2.5.1",
+  "purpose": "Local project-memory, context-governance, hook-health, and token-measurement reference for coding agents",
+  "integration": "core/openwolf_gateway.py and plugins/openwolf.py provide non-executing status/documentation search",
+  "trim": "The upstream source is vendored without node_modules or build output; no package install was run",
+  "safety": [
+    "No OpenWolf daemon or hook installer starts automatically",
+    "No npm/pnpm command runs automatically",
+    "No API key or paid provider is configured",
+    "No remote connection is made by the Jarvis bridge"
+  ]
+}

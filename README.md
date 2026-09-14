@@ -217,7 +217,8 @@ scripts/                  one-off setup scripts (enroll face, set password)
 vendor/                    third-party code injected from GitHub (Scrapling,
                            TencentDB Agent Memory, Ponytail, OpenSpace,
                            Reef, Agency Agents, Codebase Memory MCP, Orca,
-                           OpenMontage, and other local-first bridges)
+                           OpenMontage, OpenWolf, and other local-first
+                           bridges)
 web/                       optional FastAPI dashboard
 data/                       created at runtime -- face model, logs, screenshots
 ```

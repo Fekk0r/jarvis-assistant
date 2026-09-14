@@ -210,7 +210,7 @@ the actual source is committed, not just referenced by pip/npm name:
 
 ## Ten-layer free/local architecture
 
-See [`AGENT_STACK.md`](AGENT_STACK.md). The image is treated as a capability checklist, not a shopping list: paid/hosted logos are deliberately not dependencies. The new local modules provide strategy JSON, role/workflow definitions, SQLite vectors, a local model policy, a dependency-aware runner, guardrails, JSONL metrics, Windows health scripts, and feedback suggestions for the genuine gaps.
+See [`AGENT_STACK.md`](AGENT_STACK.md). The image is treated as a capability checklist, not a shopping list: paid/hosted logos are deliberately not dependencies. The new local modules provide strategy JSON, role/workflow definitions, SQLite vectors, a local model policy, a dependency-aware runner, guardrails, JSONL metrics, Windows health scripts, feedback suggestions, and a safe OpenWolf project-memory reference for the genuine gaps.
 
 ## ECC — what we adopted, what we didn't
 

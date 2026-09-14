@@ -67,6 +67,11 @@ def ensure_agent_ecosystem():
     }
 
 
+def ensure_openwolf():
+    """Return the vendored OpenWolf source without starting its runtime."""
+    return VENDOR_DIR / "openwolf"
+
+
 def vendored(*names):
     """Return the paths of vendored items, filtering to those that exist."""
     return [p for p in (VENDOR_DIR / n for n in names) if p.exists()]

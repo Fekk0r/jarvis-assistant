@@ -189,6 +189,12 @@ OPENSPACE_CLOUD_MODE = "off"
 OPENSPACE_MAX_RESULTS = 5
 OPENSPACE_MCP_TIMEOUT_SECONDS = 600
 
+# --- OpenWolf local project-memory reference ---
+# Jarvis only searches the vendored docs/status. It never runs npm/pnpm,
+# starts the OpenWolf daemon, installs hooks, or connects remotely.
+OPENWOLF_ENABLED = True
+OPENWOLF_RUNTIME_ENABLED = False
+
 # --- ten-layer local agent architecture ---
 # These are capability flags, not cloud-provider switches. All defaults point
 # to local files/processes and no paid API key is accepted or required.

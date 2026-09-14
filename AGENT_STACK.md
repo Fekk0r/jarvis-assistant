@@ -25,6 +25,8 @@ MCP login.
 - `add constraint: no paid APIs`
 - `agent ecosystem status`
 - `search agent skills for <topic>`
+- `openwolf status`
+- `search openwolf docs for <topic>`
 
 ## Explicit non-goals
 

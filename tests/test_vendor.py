@@ -47,6 +47,11 @@ class TestVendor(unittest.TestCase):
             "reef", "agency-agents", "codebase-memory-mcp", "orca", "OpenMontage",
         })
 
+    def test_ensure_openwolf(self):
+        path = vendor.ensure_openwolf()
+        self.assertTrue((path / "package.json").is_file())
+        self.assertFalse((path / "node_modules").exists())
+
     def test_vendored_filters_missing(self):
         paths = vendor.vendored("Scrapling", "does-not-exist")
         self.assertEqual(len(paths), 1)
