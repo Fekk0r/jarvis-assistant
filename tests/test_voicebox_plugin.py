@@ -39,7 +39,7 @@ class TestVoiceboxSpeak(unittest.TestCase):
         post.assert_called_once()
 
     def test_speak_rejected(self):
-        err = __import__("requests").exceptions.HTTPError("422")
+        err = vb.requests.exceptions.HTTPError("422")
         with mock.patch("plugins.voicebox.requests.post", side_effect=err):
             ok, msg = vb._speak("hello")
         self.assertFalse(ok)

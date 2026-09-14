@@ -205,7 +205,8 @@ gui/                     PySide6 windows: main orb window, lock screen
 plugins/                 your skills live here (+ pending/ for drafts)
 scripts/                  one-off setup scripts (enroll face, set password)
 vendor/                    third-party code injected from GitHub (Scrapling,
-                           TencentDB Agent Memory, Ponytail)
+                           TencentDB Agent Memory, Ponytail, OpenSpace, and
+                           other local-first agent bridges)
 web/                       optional FastAPI dashboard
 data/                       created at runtime -- face model, logs, screenshots
 ```

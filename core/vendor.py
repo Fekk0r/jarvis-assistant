@@ -47,6 +47,12 @@ def ensure_firecrawl_sdk():
     return VENDOR_DIR / "firecrawl-py"
 
 
+def ensure_openspace():
+    """Make the optional vendored OpenSpace package importable."""
+    ensure_vendor_path("OpenSpace")
+    return VENDOR_DIR / "OpenSpace"
+
+
 def vendored(*names):
     """Return the paths of vendored items, filtering to those that exist."""
     return [p for p in (VENDOR_DIR / n for n in names) if p.exists()]

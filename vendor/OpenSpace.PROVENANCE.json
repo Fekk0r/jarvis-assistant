@@ -1,0 +1,17 @@
+{
+  "name": "OpenSpace",
+  "repository": "https://github.com/HKUDS/OpenSpace",
+  "ref": "main",
+  "commit": "38277815ed44a53d757973c2bc4454c3b6426698",
+  "license": "MIT",
+  "cloned_on": "2026-09-14",
+  "path": "vendor/OpenSpace",
+  "requires_python": ">=3.12",
+  "integration": "Local skill-management reference and optional MCP bridge; cloud mode remains off by default.",
+  "trimmed_snapshot": [
+    "Removed upstream assets/ (large screenshots and GIFs).",
+    "Removed upstream benchmarks/ and examples/ (reference/generated runtime data).",
+    "Removed generated SQLite databases and logs.",
+    "Retained the OpenSpace Python package, host skills, apps, tests, configuration, README, and license."
+  ]
+}

@@ -201,6 +201,7 @@ the actual source is committed, not just referenced by pip/npm name:
 | `firecrawl/firecrawl` (+ `firecrawl-py` SDK) | MIT | `core/web.py::_fetch_firecrawl` scrapes via the self-hosted Firecrawl server using the vendored SDK, tried in `crawl()` after Crawl4AI (`FIRECRAWL_ENABLED`). |
 | `jamiepine/voicebox` | MIT | `plugins/voicebox.py` talks to a running Voicebox backend (FastAPI, vendored `backend/`) for local AI TTS / cloned voices — "voicebox status" / "speak with voicebox …". |
 | `modelstudioai/openwork` | MIT | vendored as **reference only** (`LICENSE`/`README`/`AGENTS.md`): it's a standalone TypeScript/Electron desktop agent app, not code our Python stack can import. |
+| `HKUDS/OpenSpace` | MIT | vendored at `vendor/OpenSpace` (commit `38277815ed44a53d757973c2bc4454c3b6426698`); `core/openspace_gateway.py` provides local `SKILL.md` search and health checks without requiring OpenSpace's optional runtime. The upstream MCP/skill-evolution layer remains available for explicit Python 3.12+ setup; cloud mode is off by default. |
 
 ## ECC — what we adopted, what we didn't
 

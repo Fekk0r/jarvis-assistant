@@ -36,6 +36,10 @@ class TestVendor(unittest.TestCase):
         path = vendor.ensure_firecrawl_sdk()
         self.assertTrue((path / "firecrawl").is_dir())
 
+    def test_ensure_openspace(self):
+        path = vendor.ensure_openspace()
+        self.assertTrue((path / "openspace").is_dir())
+
     def test_vendored_filters_missing(self):
         paths = vendor.vendored("Scrapling", "does-not-exist")
         self.assertEqual(len(paths), 1)

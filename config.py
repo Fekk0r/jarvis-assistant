@@ -177,6 +177,14 @@ FIRECRAWL_API_KEY = "fc-local"
 # The plugin talks to a running Voicebox backend (FastAPI).
 VOICEBOX_URL = "http://localhost:8000"
 
+# --- OpenSpace skill-management layer (optional, local-first) ---
+# The vendored OpenSpace package is available for local SKILL.md discovery
+# and an optional MCP runtime. Jarvis never starts its server automatically.
+OPENSPACE_ENABLED = True
+OPENSPACE_CLOUD_MODE = "off"
+OPENSPACE_MAX_RESULTS = 5
+OPENSPACE_MCP_TIMEOUT_SECONDS = 600
+
 # --- agent reach (autonomous web grounding) ---
 # When enabled, an open question that no built-in command handles is
 # researched live (search + fetch) before/alongside the local LLM, so

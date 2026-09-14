@@ -167,9 +167,11 @@ class TestFirecrawl(unittest.TestCase):
         from unittest import mock
         fake_app = mock.Mock()
         fake_app.scrape_url.return_value = {"markdown": "# scraped"}
+        fake_sdk = mock.Mock()
+        fake_sdk.FirecrawlApp.return_value = fake_app
         with mock.patch("config.FIRECRAWL_ENABLED", True), \
              mock.patch("core.vendor.ensure_firecrawl_sdk"), \
-             mock.patch("firecrawl.FirecrawlApp", return_value=fake_app):
+             mock.patch.dict(sys.modules, {"firecrawl": fake_sdk}):
             self.assertEqual(web._fetch_firecrawl("https://example.com"), "# scraped")
 
 

@@ -142,6 +142,9 @@ def _fetch_dynamic(url: str):
 
 
 def _fetch_requests(url: str):
+    if requests is None:
+        add_log("web", "requests not installed; basic fetch unavailable.")
+        return None
     try:
         resp = requests.get(
             url,
@@ -211,10 +214,6 @@ def fetch(url: str):
     if not url or not str(url).lower().startswith(("http://", "https://")):
         add_log("web", f"refusing non-http url: {url}")
         return None
-    if requests is None:
-        add_log("web", "requests not installed; web fetch unavailable.")
-        return None
-
     import config
     ladder = {
         "basic": [_fetch_scrapling, _fetch_requests],

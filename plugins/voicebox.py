@@ -15,7 +15,22 @@ Declares network only. If the backend isn't running it answers with setup
 steps instead of crashing. Install: download Voicebox from its GitHub
 releases, or run the backend manually (uvicorn on vendor/voicebox/backend).
 """
-import requests
+try:
+    import requests
+except ImportError:  # Optional until the Voicebox bridge is actually used.
+    class _MissingRequests:
+        class exceptions:
+            HTTPError = RuntimeError
+
+        @staticmethod
+        def get(*args, **kwargs):
+            raise RuntimeError("requests is not installed")
+
+        @staticmethod
+        def post(*args, **kwargs):
+            raise RuntimeError("requests is not installed")
+
+    requests = _MissingRequests()
 
 import config
 
