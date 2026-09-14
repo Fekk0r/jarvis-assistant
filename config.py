@@ -185,6 +185,16 @@ OPENSPACE_CLOUD_MODE = "off"
 OPENSPACE_MAX_RESULTS = 5
 OPENSPACE_MCP_TIMEOUT_SECONDS = 600
 
+# --- ten-layer local agent architecture ---
+# These are capability flags, not cloud-provider switches. All defaults point
+# to local files/processes and no paid API key is accepted or required.
+AGENT_STACK_ENABLED = True
+AGENT_STRATEGY_FILE = "agent_strategy.json"
+AGENT_DESIGN_FILE = "agent_design.json"
+AGENT_FEEDBACK_FILE = "agent_feedback.json"
+AGENT_OBSERVABILITY_FILE = "agent_events.jsonl"
+AGENT_LOCAL_ONLY = True
+
 # --- unified agent ecosystem (all local/reference integrations) ---
 # Reef and Codebase Memory MCP are never contacted automatically. Orca and
 # OpenMontage remain local reference/skill layers; Agency Agents is a local

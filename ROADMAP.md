@@ -208,6 +208,10 @@ the actual source is committed, not just referenced by pip/npm name:
 | `stablyai/orca` | MIT | vendored skills and orchestration references at `vendor/orca`; desktop UI/runtime remains an optional standalone Windows app, not imported into Jarvis. |
 | `calesthio/OpenMontage` | AGPL-3.0-or-later | vendored pipeline manifests, tools, schemas, and agent skills at `vendor/OpenMontage`; local FFmpeg/Piper/Remotion paths remain optional and no provider keys are configured. |
 
+## Ten-layer free/local architecture
+
+See [`AGENT_STACK.md`](AGENT_STACK.md). The image is treated as a capability checklist, not a shopping list: paid/hosted logos are deliberately not dependencies. The new local modules provide strategy JSON, role/workflow definitions, SQLite vectors, a local model policy, a dependency-aware runner, guardrails, JSONL metrics, Windows health scripts, and feedback suggestions for the genuine gaps.
+
 ## ECC — what we adopted, what we didn't
 
 [ECC](https://github.com/affaan-m/ECC) (agent-harness performance

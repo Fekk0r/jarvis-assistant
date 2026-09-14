@@ -68,6 +68,10 @@ across modules and wired into a proper GUI instead of one big script.
 - Minimal-code discipline (Ponytail): the self-coding loop is injected
   with the "lazy senior dev" decision ladder so it writes the least code
   that works, not bloat
+- Ten-layer free/local agent architecture: strategy, agent design, local
+  models, SQLite/vector memory, plugins, DAG orchestration, guardrails,
+  JSONL observability, Windows deployment, and local feedback are mapped in
+  `AGENT_STACK.md` and exposed through `agent architecture`
 - Unified agent ecosystem: Reef shared memory, Agency Agents specialist
   personas, Codebase Memory MCP code graph, Orca parallel-agent ADE guidance,
   and OpenMontage video-production pipelines are cloned under `vendor/` and

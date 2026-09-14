@@ -35,13 +35,15 @@ _DEFAULTS = {
 
 
 def model_for(role: str) -> str:
-    """Resolve the model name for a role, falling back to OLLAMA_MODEL."""
+    """Resolve and validate the local model name for a role."""
     key = _ROLE_KEYS.get(role)
-    if key:
-        value = getattr(config, key, None)
-        if value:
-            return value
-    return getattr(config, "OLLAMA_MODEL", "llama3.2")
+    value = getattr(config, key, None) if key else None
+    value = value or getattr(config, "OLLAMA_MODEL", "llama3.2")
+    # Keep the existing pure lookup API while enforcing the local-only policy
+    # at the boundary where a model is actually selected.
+    from core.model_policy import select
+    select(role if role in _ROLE_KEYS else "chat", value, base_url(), local_only=getattr(config, "AGENT_LOCAL_ONLY", True))
+    return value
 
 
 def options_for(role: str) -> dict:
@@ -64,4 +66,6 @@ def keep_alive() -> str:
 
 
 def base_url() -> str:
-    return (getattr(config, "OLLAMA_HOST", None) or "http://localhost:11434").rstrip("/")
+    from core.model_policy import validate_endpoint
+    endpoint = (getattr(config, "OLLAMA_HOST", None) or "http://localhost:11434").rstrip("/")
+    return validate_endpoint(endpoint, local_only=getattr(config, "AGENT_LOCAL_ONLY", True))
