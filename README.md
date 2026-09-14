@@ -50,9 +50,10 @@ across modules and wired into a proper GUI instead of one big script.
 - Window management: minimize / maximize / close / focus / snap
   left-right, by window title
 - Local file search & open, across Desktop/Documents/Downloads/Pictures
-- Face-gated privileged actions (shutdown, opening apps, screenshots,
-  window control, file search, plugin generation) with a password
-  fallback -- locking itself is never gated, so it's always available
+- Face-gated privileged actions (opening apps, screenshots, window control,
+  file search, plugin generation) with a password fallback; dangerous system
+  actions run autonomously at level 4, notify, and write an audit event --
+  locking itself is never gated, so it's always available
 - Runs at Windows startup (optional, via a Startup-folder shortcut --
   no admin rights, no registry edits)
 - Plugin system: drop a `.py` file in `plugins/` to add a new skill

@@ -130,6 +130,10 @@ PONYTAIL_ENABLED = True
 # 3 = + auto-install with rollback on failure
 # 4 = + provenance requirements for external origins (full auto)
 AUTONOMY_LEVEL = 4
+# Full-auto operation never asks for a confirmation prompt. Dangerous actions
+# still emit a notification and audit event before execution; set this true
+# only if an operator intentionally wants the legacy confirmation flow.
+REQUIRE_ACTION_CONFIRMATION = False
 # Permissions each skill origin may auto-use. 'generated' (local LLM)
 # is deliberately the strictest: LLM-drafted code must not run shell
 # commands or hit the network, because no human or repo reviewed it.

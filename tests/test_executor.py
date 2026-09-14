@@ -43,6 +43,16 @@ class TestExecutorWiring(unittest.TestCase):
         intent = parse_command(text, plugin_triggers=self.loader.triggers())
         return self.ex.execute(intent, user)
 
+    def test_dangerous_actions_are_autonomous_at_level_four(self):
+        original = self.ex._do_shutdown
+        try:
+            self.ex._do_shutdown = lambda arg, user, data: {"success": True, "message": "shutdown scheduled"}
+            result = self.ex.execute({"intent": "shutdown", "arg": "now"}, user="alice")
+            self.assertTrue(result["success"])
+            self.assertNotIn("needs_confirmation", result)
+        finally:
+            self.ex._do_shutdown = original
+
     def test_memory_fact_roundtrip(self):
         self.assertTrue(self._cmd("remember the wifi password is hunter2")["success"])
         out = self._cmd("what is the wifi password")

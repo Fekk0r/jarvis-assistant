@@ -132,7 +132,7 @@ concurrently:
 | `core/embeddings.py` | local embeddings via Ollama (any OpenAI-compatible host), cosine similarity |
 | `core/skill_manager.py` | autonomy pipeline: AST scan → subprocess trial → install → rollback; provenance + origin policy |
 | `core/plugin_loader.py` | permission manifest (`PERMISSIONS = [...]`) exposed to the manager |
-| `core/confirmation.py` | wake-word-aware confirm/cancel matching for dangerous actions |
+| `core/confirmation.py` | wake-word-aware legacy confirm/cancel matching; disabled by default at full autonomy because dangerous actions notify and audit instead of prompting |
 | `gui/tray.py` | programmatic-orb tray icon: show/mute/lock/quit |
 | `core/hotkey.py` | push-to-talk global hotkey (`keyboard`) |
 | `core/screen.py` | screen capture + OCR (Windows OCR → Ollama vision fallback) |

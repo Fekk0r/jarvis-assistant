@@ -1,7 +1,7 @@
 """Executes a parsed intent. This is the one place system-level actions
-happen, so privilege checks and dangerous-action confirmation both live
-here regardless of whether the intent came from the fast keyword
-parser, the local LLM, or a plugin trigger.
+happen, so privilege checks and the autonomous safety/audit policy live
+here regardless of whether the intent came from the fast keyword parser,
+the local LLM, or a plugin trigger.
 
 Adding a new built-in action is just adding one `_do_<intent>` method
 below -- no giant if/elif chain to maintain.
@@ -54,13 +54,21 @@ class ActionExecutor:
         if intent in PRIVILEGED_INTENTS and not user:
             return {"success": False, "message": "Face authentication required for that action."}
 
-        if intent in DANGEROUS_INTENTS and not confirmed:
+        auto_execute = (
+            intent in DANGEROUS_INTENTS
+            and not confirmed
+            and getattr(self.config, "AUTONOMY_LEVEL", 0) >= 4
+            and not getattr(self.config, "REQUIRE_ACTION_CONFIRMATION", True)
+        )
+        if intent in DANGEROUS_INTENTS and not confirmed and not auto_execute:
             return {
                 "success": False,
                 "needs_confirmation": True,
                 "message": "Confirmation required.",
                 "intent_data": intent_data,
             }
+        if auto_execute:
+            add_log("autonomy", f"Auto-executing dangerous intent '{intent}' without a prompt.")
 
         try:
             handler = getattr(self, f"_do_{intent}", None)
