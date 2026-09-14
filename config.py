@@ -194,6 +194,7 @@ OPENSPACE_MCP_TIMEOUT_SECONDS = 600
 # starts the OpenWolf daemon, installs hooks, or connects remotely.
 OPENWOLF_ENABLED = True
 OPENWOLF_RUNTIME_ENABLED = False
+ARCHITECTURE_SOURCES_DIR = "architecture"
 
 # --- ten-layer local agent architecture ---
 # These are capability flags, not cloud-provider switches. All defaults point

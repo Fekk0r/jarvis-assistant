@@ -217,15 +217,15 @@ scripts/                  one-off setup scripts (enroll face, set password)
 vendor/                    third-party code injected from GitHub (Scrapling,
                            TencentDB Agent Memory, Ponytail, OpenSpace,
                            Reef, Agency Agents, Codebase Memory MCP, Orca,
-                           OpenMontage, OpenWolf, and other local-first
-                           bridges)
+                           OpenMontage, OpenWolf, and 79 architecture
+                           source snapshots (see `vendor/ARCHITECTURE_SOURCES.md`))
 web/                       optional FastAPI dashboard
 data/                       created at runtime -- face model, logs, screenshots
 ```
 
 ## Tests
 
-A dependency-free test suite (~200 tests) covers the command parser, the
+A dependency-free test suite (304 tests) covers the command parser, the
 skill pipeline (scan/trial/install/rollback + self-review), memory,
 automations, RAG, the model router, web search parsing, the web plugin,
 and skill acquisition:

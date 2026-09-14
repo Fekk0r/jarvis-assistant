@@ -27,6 +27,7 @@ MCP login.
 - `search agent skills for <topic>`
 - `openwolf status`
 - `search openwolf docs for <topic>`
+- `vendor/ARCHITECTURE_SOURCES.md` — 79 pinned source snapshots from the complete checklist
 
 ## Explicit non-goals
 
