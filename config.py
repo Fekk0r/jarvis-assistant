@@ -185,6 +185,18 @@ OPENSPACE_CLOUD_MODE = "off"
 OPENSPACE_MAX_RESULTS = 5
 OPENSPACE_MCP_TIMEOUT_SECONDS = 600
 
+# --- unified agent ecosystem (all local/reference integrations) ---
+# Reef and Codebase Memory MCP are never contacted automatically. Orca and
+# OpenMontage remain local reference/skill layers; Agency Agents is a local
+# persona catalog. No cloud or paid API is enabled by these defaults.
+AGENT_ECOSYSTEM_ENABLED = True
+REEF_ENABLED = False
+CODEBASE_MEMORY_ENABLED = True
+CODEBASE_MEMORY_COMMAND = "codebase-memory-mcp"
+ORCA_ENABLED = True
+AGENCY_AGENTS_ENABLED = True
+OPENMONTAGE_ENABLED = True
+
 # --- agent reach (autonomous web grounding) ---
 # When enabled, an open question that no built-in command handles is
 # researched live (search + fetch) before/alongside the local LLM, so

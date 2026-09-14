@@ -189,7 +189,7 @@ to an offline fallback.
 
 ## Injected from GitHub (vendored under `vendor/`)
 
-Three repos are cloned (shallow) into `vendor/` and integrated natively —
+The GitHub integrations are cloned (shallow) into `vendor/` and integrated natively or as reference/skill layers —
 the actual source is committed, not just referenced by pip/npm name:
 
 | Repo | License | How it's injected |
@@ -202,6 +202,11 @@ the actual source is committed, not just referenced by pip/npm name:
 | `jamiepine/voicebox` | MIT | `plugins/voicebox.py` talks to a running Voicebox backend (FastAPI, vendored `backend/`) for local AI TTS / cloned voices — "voicebox status" / "speak with voicebox …". |
 | `modelstudioai/openwork` | MIT | vendored as **reference only** (`LICENSE`/`README`/`AGENTS.md`): it's a standalone TypeScript/Electron desktop agent app, not code our Python stack can import. |
 | `HKUDS/OpenSpace` | MIT | vendored at `vendor/OpenSpace` (commit `38277815ed44a53d757973c2bc4454c3b6426698`); `core/openspace_gateway.py` provides local `SKILL.md` search and health checks without requiring OpenSpace's optional runtime. The upstream MCP/skill-evolution layer remains available for explicit Python 3.12+ setup; cloud mode is off by default. |
+| `diepzee/reef` | AGPL-3.0-or-later | vendored shared-memory MCP source at `vendor/reef`; `core/agent_ecosystem.py` records the remote target but never connects without explicit auth/config. |
+| `msitarzewski/agency-agents` | MIT | vendored specialist Markdown personas at `vendor/agency-agents`; unified local search surfaces relevant roles without executing persona files. |
+| `DeusData/codebase-memory-mcp` | MIT | vendored local code-graph source at `vendor/codebase-memory-mcp`; explicit `codebase-memory-mcp` stdio target is reported when the Windows binary is installed. Generated grammar/embedding payloads are excluded from the repository snapshot. |
+| `stablyai/orca` | MIT | vendored skills and orchestration references at `vendor/orca`; desktop UI/runtime remains an optional standalone Windows app, not imported into Jarvis. |
+| `calesthio/OpenMontage` | AGPL-3.0-or-later | vendored pipeline manifests, tools, schemas, and agent skills at `vendor/OpenMontage`; local FFmpeg/Piper/Remotion paths remain optional and no provider keys are configured. |
 
 ## ECC — what we adopted, what we didn't
 

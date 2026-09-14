@@ -12,6 +12,11 @@ Vendored here:
   vendor/firecrawl-py/         github.com/firecrawl/firecrawl-py   (MIT)
   vendor/voicebox/             github.com/jamiepine/voicebox       (MIT)
   vendor/openwork/             github.com/modelstudioai/openwork   (MIT)
+  vendor/reef/                  github.com/diepzee/reef              (AGPL-3.0)
+  vendor/agency-agents/         github.com/msitarzewski/agency-agents (MIT)
+  vendor/codebase-memory-mcp/   github.com/DeusData/codebase-memory-mcp (MIT)
+  vendor/orca/                  github.com/stablyai/orca             (MIT)
+  vendor/OpenMontage/           github.com/calesthio/OpenMontage     (AGPL-3.0)
 """
 import sys
 from pathlib import Path
@@ -51,6 +56,15 @@ def ensure_openspace():
     """Make the optional vendored OpenSpace package importable."""
     ensure_vendor_path("OpenSpace")
     return VENDOR_DIR / "OpenSpace"
+
+
+def ensure_agent_ecosystem():
+    """Return the roots of the additional pinned agent projects."""
+    return {
+        name: VENDOR_DIR / name
+        for name in ("reef", "agency-agents", "codebase-memory-mcp", "orca", "OpenMontage")
+        if (VENDOR_DIR / name).is_dir()
+    }
 
 
 def vendored(*names):

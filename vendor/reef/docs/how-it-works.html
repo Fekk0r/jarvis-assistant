@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rif — how it works</title>
+<style>
+  :root {
+    --bg: #f2f6f6;
+    --surface: #ffffff;
+    --ink: #16282d;
+    --muted: #5c7176;
+    --faint: #c7d6d8;
+    --accent: #0f7a85;
+    --accent-ink: #0b5f68;
+    --gate: #b9502c;
+    --gate-bg: #faeee8;
+    --ok: #2e7d5b;
+    --code-bg: #0d1a1e;
+    --code-ink: #b8d4d7;
+    --rail: #9dbcc0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c171b; --surface: #122229; --ink: #d9e7e8; --muted: #8aa3a8;
+      --faint: #24393f; --accent: #4cc3cd; --accent-ink: #7dd6dd;
+      --gate: #e0855c; --gate-bg: #2a1d16; --ok: #5cba93;
+      --code-bg: #081114; --code-ink: #a5c6ca; --rail: #35545b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0c171b; --surface: #122229; --ink: #d9e7e8; --muted: #8aa3a8;
+    --faint: #24393f; --accent: #4cc3cd; --accent-ink: #7dd6dd;
+    --gate: #e0855c; --gate-bg: #2a1d16; --ok: #5cba93;
+    --code-bg: #081114; --code-ink: #a5c6ca; --rail: #35545b;
+  }
+  :root[data-theme="light"] {
+    --bg: #f2f6f6; --surface: #ffffff; --ink: #16282d; --muted: #5c7176;
+    --faint: #c7d6d8; --accent: #0f7a85; --accent-ink: #0b5f68;
+    --gate: #b9502c; --gate-bg: #faeee8; --ok: #2e7d5b;
+    --code-bg: #0d1a1e; --code-ink: #b8d4d7; --rail: #9dbcc0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Seravek", -apple-system, "Segoe UI", sans-serif;
+    font-size: 1.0rem;
+    line-height: 1.62;
+  }
+  .wrap { max-width: 46rem; margin: 0 auto; padding: 3.5rem 1.5rem 6rem; }
+
+  h1, h2 {
+    font-family: "Avenir Next", "Futura", -apple-system, sans-serif;
+    text-wrap: balance; line-height: 1.15;
+  }
+  .eyebrow {
+    font-family: "Avenir Next", -apple-system, sans-serif;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  header h1 { font-size: 2.3rem; font-weight: 700; margin: 0.45rem 0 1rem; }
+  .lede { font-size: 1.08rem; color: var(--muted); max-width: 38rem; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  section { margin-top: 3.2rem; }
+  section h2 {
+    font-size: 1.35rem; font-weight: 600;
+    padding-bottom: 0.5rem; margin-bottom: 1rem;
+    border-bottom: 1px solid var(--faint);
+  }
+  section p { max-width: 40rem; margin-bottom: 0.9rem; }
+  section p.mut { color: var(--muted); }
+
+  code {
+    font-family: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace;
+    font-size: 0.85em;
+    background: var(--surface);
+    border: 1px solid var(--faint);
+    padding: 0.06em 0.35em;
+    border-radius: 2px;
+  }
+
+  figure {
+    margin: 1.6rem 0;
+    background: var(--surface);
+    border: 1px solid var(--faint);
+    border-radius: 4px;
+    padding: 1.4rem 1.4rem 1rem;
+    overflow-x: auto;
+  }
+  figure svg { max-width: 100%; height: auto; display: block; margin: 0 auto; color: var(--ink); }
+  figcaption {
+    margin-top: 0.9rem;
+    font-size: 0.82rem; color: var(--muted);
+    max-width: 36rem;
+  }
+  svg text {
+    font-family: "Seravek", -apple-system, sans-serif;
+    fill: currentColor;
+  }
+  svg .lbl { font-size: 12px; }
+  svg .sm  { font-size: 10.5px; fill: var(--muted); }
+  svg .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: 10.5px; }
+  svg rect.box { fill: none; stroke: currentColor; stroke-width: 1.3; }
+  svg rect.hot { stroke: var(--accent); stroke-width: 1.8; }
+  svg rect.warn { stroke: var(--gate); stroke-width: 1.8; }
+  svg line, svg polyline, svg path.edge { stroke: currentColor; stroke-width: 1.2; fill: none; }
+  svg .dashed { stroke-dasharray: 4 4; }
+  svg .accentline { stroke: var(--accent); }
+  svg .gateline { stroke: var(--gate); }
+
+  ol.flow {
+    list-style: none; counter-reset: s;
+    display: grid; gap: 0.85rem; max-width: 40rem;
+    margin-bottom: 1rem;
+  }
+  ol.flow > li { counter-increment: s; position: relative; padding-left: 1.9rem; }
+  ol.flow > li::before {
+    content: counter(s);
+    position: absolute; left: 0; top: 0.18rem;
+    font-family: "Avenir Next", -apple-system, sans-serif;
+    font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    border: 1px solid var(--faint); background: var(--surface);
+    width: 1.25rem; height: 1.25rem; border-radius: 2px;
+    display: grid; place-items: center;
+  }
+
+  .callout {
+    max-width: 40rem;
+    margin: 1.2rem 0;
+    background: var(--gate-bg);
+    border-left: 3px solid var(--gate);
+    padding: 0.9rem 1.2rem;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.94rem;
+  }
+  .callout .label {
+    font-family: "Avenir Next", -apple-system, sans-serif;
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--gate);
+    display: block; margin-bottom: 0.3rem;
+  }
+
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+  th {
+    font-family: "Avenir Next", -apple-system, sans-serif;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+    text-align: left; padding: 0.45rem 1rem 0.45rem 0;
+    border-bottom: 2px solid var(--faint);
+  }
+  td { padding: 0.55rem 1rem 0.55rem 0; border-bottom: 1px solid var(--faint); vertical-align: top; }
+  td:first-child { white-space: nowrap; }
+
+  footer {
+    margin-top: 3.5rem; font-size: 0.8rem; color: var(--muted);
+    border-top: 1px solid var(--faint); padding-top: 1.2rem;
+  }
+  a { color: var(--accent-ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">diepzee / rif · companion to the runbook</span>
+  <h1>How it works</h1>
+  <p class="lede">rif is one memory service for two assistants — yours and
+  hers. This page explains four things: <strong>where knowledge lives, who can
+  see what, what happens during a conversation,</strong> and <strong>why some
+  popular features were left out on purpose.</strong></p>
+</header>
+
+<section id="topology">
+  <h2>The big picture</h2>
+  <p>rif is a small Python service with no user interface. It stores pages in
+  a Postgres database. It stores image files in R2. It offers its tools over
+  HTTPS using MCP — the protocol Claude uses to call external tools.</p>
+  <p>Every surface is a client of the same tools: her Claude app, your Claude
+  Code, and anything added later. There is one store, one write path, and one
+  place where access is enforced.</p>
+
+  <figure>
+    <svg viewBox="0 0 640 320" role="img" aria-label="Topology: two clients connect over MCP to rif on Railway. rif owns Postgres and R2. WorkOS answers who is this. A manual export writes markdown files as the exit.">
+      <defs>
+        <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <!-- clients -->
+      <rect class="box" x="20" y="70" width="150" height="44" rx="3"/>
+      <text class="lbl" x="95" y="88" text-anchor="middle">her phone</text>
+      <text class="sm" x="95" y="103" text-anchor="middle">Claude app</text>
+      <rect class="box" x="20" y="150" width="150" height="44" rx="3"/>
+      <text class="lbl" x="95" y="168" text-anchor="middle">your surfaces</text>
+      <text class="sm" x="95" y="183" text-anchor="middle">Claude Code · phone</text>
+      <!-- rif -->
+      <rect class="hot box" x="260" y="96" width="150" height="76" rx="3"/>
+      <text class="lbl" x="335" y="122" text-anchor="middle" font-weight="600">rif</text>
+      <text class="sm" x="335" y="138" text-anchor="middle">FastMCP · Railway</text>
+      <text class="sm" x="335" y="153" text-anchor="middle">decides access</text>
+      <!-- stores -->
+      <rect class="box" x="500" y="70" width="120" height="44" rx="3"/>
+      <text class="lbl" x="560" y="88" text-anchor="middle">Postgres</text>
+      <text class="sm" x="560" y="103" text-anchor="middle">pages · history</text>
+      <rect class="box" x="500" y="150" width="120" height="44" rx="3"/>
+      <text class="lbl" x="560" y="168" text-anchor="middle">R2</text>
+      <text class="sm" x="560" y="183" text-anchor="middle">image bytes</text>
+      <!-- workos -->
+      <rect class="box" x="260" y="14" width="150" height="40" rx="3"/>
+      <text class="lbl" x="335" y="31" text-anchor="middle">WorkOS AuthKit</text>
+      <text class="sm" x="335" y="45" text-anchor="middle">login · OAuth · DCR</text>
+      <!-- edges -->
+      <line x1="170" y1="92" x2="256" y2="118" marker-end="url(#arr)"/>
+      <line x1="170" y1="172" x2="256" y2="150" marker-end="url(#arr)"/>
+      <text class="sm" x="212" y="88" text-anchor="middle">MCP / HTTPS</text>
+      <line class="dashed" x1="335" y1="54" x2="335" y2="92" marker-end="url(#arr)"/>
+      <text class="sm" x="345" y="76" text-anchor="start">“who is this?”</text>
+      <line x1="410" y1="118" x2="496" y2="94" marker-end="url(#arr)"/>
+      <text class="sm" x="453" y="94" text-anchor="middle">SQL, RLS on</text>
+      <line x1="410" y1="150" x2="496" y2="170" marker-end="url(#arr)"/>
+      <text class="sm" x="453" y="176" text-anchor="middle">signed URLs</text>
+      <!-- exit -->
+      <rect class="box" x="260" y="250" width="150" height="44" rx="3"/>
+      <text class="lbl" x="335" y="268" text-anchor="middle">markdown files</text>
+      <text class="sm" x="335" y="283" text-anchor="middle">the exit, always</text>
+      <line class="dashed" x1="335" y1="172" x2="335" y2="246" marker-end="url(#arr)"/>
+      <text class="sm" x="345" y="215" text-anchor="start">python -m rif.export</text>
+    </svg>
+    <figcaption>All clients use the same tools. WorkOS only answers "who is
+    this?" — rif decides what they may see. The export path is one-way:
+    nothing reads from the markdown files back into the store.</figcaption>
+  </figure>
+</section>
+
+<section id="coves">
+  <h2>Your cove, and the coves you share</h2>
+  <p>Knowledge lives in <strong>coves</strong>. Every person gets exactly one
+  personal cove, created automatically the first time they sign in. Beyond
+  that, a <strong>cove is a named group of people</strong> — a household, a
+  school run, a small project — started by whoever needs it and addressed by
+  a short slug, like <code>school</code>.</p>
+  <p>A membership table records who may enter which cove. Every reader's
+  access is one row in that table: their name, and the cove. The privacy
+  model is simple to state, and the database — not the application code —
+  enforces it: <strong>a cove's pages are readable by exactly its members,
+  and by no one else.</strong></p>
+
+  <figure>
+    <svg viewBox="0 0 640 230" role="img" aria-label="Example membership graph: Wouter connects to his personal cove and to the shared cove school. She connects to her personal cove and to school too. No edge crosses between the two personal coves.">
+      <defs>
+        <marker id="arr2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <!-- people -->
+      <circle cx="170" cy="40" r="22" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <text class="lbl" x="170" y="44" text-anchor="middle">W</text>
+      <circle cx="470" cy="40" r="22" fill="none" stroke="currentColor" stroke-width="1.3"/>
+      <text class="lbl" x="470" y="44" text-anchor="middle">her</text>
+      <!-- coves -->
+      <rect class="box" x="40" y="140" width="160" height="52" rx="3"/>
+      <text class="lbl" x="120" y="161" text-anchor="middle">his personal</text>
+      <text class="sm" x="120" y="177" text-anchor="middle">health · work · taste</text>
+      <rect class="hot box" x="240" y="140" width="160" height="52" rx="3"/>
+      <text class="lbl" x="320" y="161" text-anchor="middle">school</text>
+      <text class="sm" x="320" y="177" text-anchor="middle">pickup · fees · forms</text>
+      <rect class="box" x="440" y="140" width="160" height="52" rx="3"/>
+      <text class="lbl" x="520" y="161" text-anchor="middle">her personal</text>
+      <text class="sm" x="520" y="177" text-anchor="middle">whatever she keeps</text>
+      <!-- memberships -->
+      <line x1="158" y1="59" x2="126" y2="136" marker-end="url(#arr2)"/>
+      <line x1="185" y1="57" x2="303" y2="136" marker-end="url(#arr2)"/>
+      <line x1="455" y1="57" x2="338" y2="136" marker-end="url(#arr2)"/>
+      <line x1="482" y1="59" x2="514" y2="136" marker-end="url(#arr2)"/>
+      <text class="sm" x="320" y="105" text-anchor="middle">a membership row = an edge</text>
+      <!-- absence -->
+      <text class="sm" x="320" y="218" text-anchor="middle" fill="var(--gate)">presence is the whole model: a row grants access, its absence denies it — enforced by the database</text>
+    </svg>
+    <figcaption>One example, not the whole world: two people, three coves,
+    four membership rows. A cove can have more members, and a person can
+    belong to any number of shared coves — the model is the same either
+    way, one row per person per cove. Neither assistant can reach the
+    other's personal cove, and neither person can even name it directly:
+    tools address coves by <code>personal</code> or by slug, resolved per
+    person. Internal cove identifiers never leave the server.</figcaption>
+  </figure>
+</section>
+
+<section id="joining">
+  <h2>Joining a cove</h2>
+  <p>The owner of a shared cove invites people in by email — there is no
+  other door. Inviting an unknown address creates that person's record on the
+  spot, plus a membership row joining them to the cove, before they have
+  ever signed in.</p>
+  <p>The first time someone signs in with that exact, verified email, rif
+  recognizes the standing invite and finishes onboarding in the same
+  transaction: their own personal cove appears, with two starter pages
+  waiting — a protocol page and a persona page for them to fill in. There are
+  no invite links to click and no open signup form. An email nobody invited
+  is denied, exactly as before.</p>
+</section>
+
+<section id="conversation">
+  <h2>What happens in a conversation</h2>
+  <ol class="flow">
+    <li><strong>Log in once.</strong> The Claude app finds WorkOS through
+      rif's metadata and runs the login flow. WorkOS answers who she is. The
+      two-row <code>persons</code> table decides whether she is allowed in.
+      A stranger with a valid login is still denied.</li>
+    <li><strong>Load the index.</strong> The assistant's first call is
+      <code>load_index</code>. It returns the map: every page she can see,
+      with its title, tags, and a one-line description, plus image
+      descriptions. No page bodies. The description comes from the page's own
+      opening summary, so the map is curated, not clipped at random.</li>
+    <li><strong>Fetch what matters.</strong> The assistant reads the map,
+      picks the entries this conversation needs, and fetches them with
+      <code>read_pages</code>. When a new topic comes up, it fetches again.
+      The rule in the protocol: never answer from the index's descriptions
+      alone.</li>
+    <li><strong>Remember.</strong> New facts go through
+      <code>remember(fact)</code>. Its default target is the private cove —
+      the default is in the function signature, not in a guideline. Only
+      clearly shared facts (joint things, joint decisions, shared duties) go
+      to a shared cove. Anything unclear stays private.</li>
+    <li><strong>Compile.</strong> Lasting edits go through
+      <code>edit_page_section</code>: small, precise changes with a version
+      check. Every write records who wrote it, why, and the full page state.
+      That record is permanent.</li>
+  </ol>
+  <p class="mut">This is the original wiki discipline — read the index, open
+  only what you need — run by the service instead of by convention. A bulk
+  tool (<code>load_all_context</code>) still exists for maintenance jobs that
+  genuinely need every page at once; when its result is cut short, it says so
+  rather than looking complete.</p>
+</section>
+
+<section id="boundary">
+  <h2>The privacy boundary</h2>
+  <p>The rule: her sessions can never read your private pages, and yours can
+  never read hers.</p>
+  <p>Application code does not enforce this rule. The database does. Postgres
+  <strong>row-level security</strong> (RLS) filters every query on the content
+  tables: it returns only rows that belong to a cove the current person is a
+  member of. The policies run in FORCE mode, which means they also bind rif's
+  own database account.</p>
+
+  <figure>
+    <svg viewBox="0 0 640 210" role="img" aria-label="Request path: a tool call resolves the cove, which sets the transaction-local principal. All SQL then passes through RLS policies, which return only rows in that person's coves. A query with no principal set returns zero rows.">
+      <defs>
+        <marker id="arr3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <rect class="box" x="16" y="40" width="128" height="52" rx="3"/>
+      <text class="lbl" x="80" y="61" text-anchor="middle">tool call</text>
+      <text class="sm" x="80" y="77" text-anchor="middle">authenticated person</text>
+      <rect class="box" x="184" y="40" width="150" height="52" rx="3"/>
+      <text class="lbl" x="259" y="61" text-anchor="middle">resolve_cove</text>
+      <text class="mono" x="259" y="77" text-anchor="middle">SET app.person_id</text>
+      <rect class="hot box" x="374" y="40" width="130" height="52" rx="3"/>
+      <text class="lbl" x="439" y="61" text-anchor="middle">RLS policies</text>
+      <text class="sm" x="439" y="77" text-anchor="middle">FORCE — bind owner too</text>
+      <rect class="box" x="544" y="40" width="80" height="52" rx="3"/>
+      <text class="lbl" x="584" y="61" text-anchor="middle">rows</text>
+      <text class="sm" x="584" y="77" text-anchor="middle">yours only</text>
+      <line x1="144" y1="66" x2="180" y2="66" marker-end="url(#arr3)"/>
+      <line x1="334" y1="66" x2="370" y2="66" marker-end="url(#arr3)"/>
+      <text class="sm" x="352" y="56" text-anchor="middle">any SQL</text>
+      <line x1="504" y1="66" x2="540" y2="66" marker-end="url(#arr3)"/>
+      <!-- fail-closed path -->
+      <line class="dashed gateline" x1="80" y1="130" x2="370" y2="130" marker-end="url(#arr3)"/>
+      <text class="sm" x="80" y="120" text-anchor="start" fill="var(--gate)">query with no principal set — a forgotten filter, a bug, pg_dump</text>
+      <line class="dashed gateline" x1="439" y1="96" x2="439" y2="126"/>
+      <line class="dashed gateline" x1="439" y1="130" x2="540" y2="130" marker-end="url(#arr3)"/>
+      <text class="lbl" x="584" y="134" text-anchor="middle" fill="var(--gate)">0 rows</text>
+      <text class="sm" x="320" y="180" text-anchor="middle">fails closed: a mistake yields nothing, not everything</text>
+    </svg>
+    <figcaption>Each tool call first names the current person to the database,
+    for one transaction. After that, the policies filter every query. A bug
+    that forgets a filter gets no data — not the wrong person's data. The test
+    suite attacks this boundary directly, with raw SQL as the wrong
+    person.</figcaption>
+  </figure>
+
+  <div class="callout">
+    <span class="label">Why this matters</span>
+    The first design enforced the boundary with a coding rule: "every query
+    must remember the filter." An external review showed the plan itself
+    already broke that rule. Rules of discipline fail when future code
+    forgets them. A database that refuses does not forget.
+  </div>
+</section>
+
+<section id="sharing">
+  <h2>Sharing cannot be undone</h2>
+  <p>Sharing moves content from your personal cove to a shared cove you
+  belong to. Once its members could have read it, taking it back means
+  nothing. So there is no unshare tool, and sharing takes two steps. One step
+  would not be enough: a model can pass <code>confirm=true</code> on its own,
+  and that proves nothing about what you agreed to.</p>
+  <p>You can share one section instead of a whole page. The service
+  <strong>extracts</strong> the section: it becomes its own small page in the
+  destination cove, and the source page keeps a marker where it was. What
+  you approve is exactly the text that moves. The rest of the page — and its
+  full edit history — stays private. Extraction also forces the shared text
+  to stand alone, so no private context around it travels along. The
+  disclosure names every current member of the destination cove, so you
+  confirm <em>who</em> will see it, not only where it goes.</p>
+
+  <figure>
+    <svg viewBox="0 0 640 190" role="img" aria-label="Two-step sharing: prepare returns the exact text and a one-time code. After the human agrees, confirm copies the content to the destination cove, stubs the original, and uses up the code. A retry of confirm finds the code used and does nothing.">
+      <defs>
+        <marker id="arr4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <text class="sm" x="184" y="22" text-anchor="middle">one-time code, 10 min</text>
+      <rect class="box" x="16" y="30" width="140" height="52" rx="3"/>
+      <text class="lbl" x="86" y="51" text-anchor="middle">prepare_to_share</text>
+      <text class="sm" x="86" y="67" text-anchor="middle">returns the exact text</text>
+      <rect class="warn box" x="216" y="30" width="140" height="52" rx="3"/>
+      <text class="lbl" x="286" y="51" text-anchor="middle">the human says yes</text>
+      <text class="sm" x="286" y="67" text-anchor="middle">in this conversation</text>
+      <rect class="box" x="416" y="30" width="140" height="52" rx="3"/>
+      <text class="lbl" x="486" y="51" text-anchor="middle">confirm_share</text>
+      <text class="sm" x="486" y="67" text-anchor="middle">copy · stub · use up code</text>
+      <line x1="156" y1="56" x2="212" y2="56" marker-end="url(#arr4)"/>
+      <line x1="356" y1="56" x2="412" y2="56" marker-end="url(#arr4)"/>
+      <!-- guards -->
+      <text class="sm" x="86" y="115" text-anchor="middle">tied to the exact page</text>
+      <text class="sm" x="86" y="130" text-anchor="middle">version — if the page</text>
+      <text class="sm" x="86" y="145" text-anchor="middle">changed, start over</text>
+      <text class="sm" x="486" y="115" text-anchor="middle">the destination must not exist —</text>
+      <text class="sm" x="486" y="130" text-anchor="middle">never a silent overwrite;</text>
+      <text class="sm" x="486" y="145" text-anchor="middle">a network retry finds the code</text>
+      <text class="sm" x="486" y="160" text-anchor="middle">used up and does nothing</text>
+    </svg>
+    <figcaption>The code works once and is tied to the exact content you saw.
+    After sharing, the private copy becomes a stub that points to the
+    destination page. The private drafting history stays private: history
+    belongs to the personal page, not to the moved text.</figcaption>
+  </figure>
+</section>
+
+<section id="history">
+  <h2>History</h2>
+  <p>Every write stores a complete snapshot: body, title, and tags, plus who
+  wrote it, when, and a one-line reason. This is git's model, kept in a
+  database table. A table can be queried: "what did we know about the boiler
+  in March?" is one <code>WHERE</code> clause. To restore an old version, the
+  assistant writes it again. History only grows.</p>
+  <p class="mut">Each cove also has a version counter. Every write increases
+  it. A client can ask "did anything change?" at almost no cost. A future
+  <code>changes_since</code> tool can use it to open her conversations with:
+  "Since yesterday, Wouter noted the boiler service is booked."</p>
+</section>
+
+<section id="images">
+  <h2>Images</h2>
+  <p>Image files go to R2. Postgres keeps the details, plus a required
+  <strong>text description</strong> written when the image is stored. The
+  description travels with every context load — for example: "the boiler's
+  model plate, reading Vaillant ecoTEC VU 246/5-5." The image itself is
+  fetched only when the pixels matter, through a link that expires after five
+  minutes and is issued only after the same cove check as any page.</p>
+</section>
+
+<section id="safety">
+  <h2>Safety nets</h2>
+  <ol class="flow">
+    <li><strong>Railway's managed backups</strong> — automatic database
+      backups by the hosting provider.</li>
+    <li><strong>A daily dump to R2</strong> — rif's own backup, stored with a
+      different provider than the database. It runs under a database role that
+      may bypass RLS, because the boundary works so well that a normal backup
+      run reads nothing.</li>
+    <li><strong>R2 object versioning</strong> — old versions of image files
+      survive deletion. No database dump contains the files, so this is their
+      only net.</li>
+    <li><strong>The export</strong> — <code>python -m rif.export</code> writes
+      every cove back to plain markdown files. The format matches the
+      importer, so a lost database can be rebuilt from it. If rif dies or you
+      change your mind, the knowledge leaves as files. The store never holds
+      it hostage.</li>
+  </ol>
+</section>
+
+<section id="refusals">
+  <h2>What it leaves out, on purpose</h2>
+  <div class="tablewrap">
+  <table>
+    <tr><th>Left out</th><th>Why</th></tr>
+    <tr><td>Full-text search</td><td>The index is small enough to read whole, and its descriptions are the retrieval surface. The model retrieves by reading the map, not by querying an engine.</td></tr>
+    <tr><td>Vector database</td><td>A retrieval tool for corpora far too big for an index. Its failure is silent: the assistant does not know something it was told, and does not know that it does not know. An index the model reads in full fails visibly instead.</td></tr>
+    <tr><td>Knowledge graph</td><td>Same reason. The wiki already is a graph — pages are nodes, links are edges — and it keeps nuance in prose instead of losing it in extracted facts.</td></tr>
+    <tr><td>Unsharing</td><td>Cannot exist honestly. Once readable, read. The only real gate is before sharing. That is why that gate is heavy.</td></tr>
+    <tr><td>Notion, or any two-way sync</td><td>Two writable copies of the truth create conflicts forever. The export is one-way on purpose.</td></tr>
+    <tr><td>A web interface</td><td>Both of you talk to assistants. The assistants talk to rif. An interface with no users is the feature most worth not building.</td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="tools">
+  <h2>The tools, at a glance</h2>
+  <div class="tablewrap">
+  <table>
+    <tr><th>Tool</th><th>What it does</th></tr>
+    <tr><td><code>load_index</code></td><td>The map: every page's title, tags, and one-line description. The first call of every conversation.</td></tr>
+    <tr><td><code>read_pages</code> / <code>read_page</code></td><td>Fetch the entries the conversation needs, chosen from the index.</td></tr>
+    <tr><td><code>load_all_context</code></td><td>Every page body at once. Maintenance only.</td></tr>
+    <tr><td><code>remember</code></td><td>Adds a fact to the inbox. Private by default. Safe to retry.</td></tr>
+    <tr><td><code>write_page</code> / <code>edit_page_section</code></td><td>Full or precise edits, with a version check against lost updates.</td></tr>
+    <tr><td><code>prepare_to_share</code> → <code>confirm_share</code></td><td>Two-step sharing — a whole page, or one extracted section (<code>section</code> + <code>dest_path</code>).</td></tr>
+    <tr><td><code>update_meta_page</code></td><td>The only way to change the protocol and persona pages — the pages that steer the assistant.</td></tr>
+    <tr><td><code>add_image</code> / <code>read_image</code></td><td>Store an image with a required description. Fetch it through a short-lived link.</td></tr>
+    <tr><td><code>delete_image</code></td><td>The one thing here that really deletes: an image and its description, for a bad upload or a photo added to the wrong cove. Confirm with the person first — the bytes do not come back.</td></tr>
+    <tr><td><code>get_operating_protocol</code></td><td>Loads the protocol and persona. They are pages, versioned like all pages.</td></tr>
+    <tr><td><code>list_coves</code></td><td>What you can see: your personal cove and every shared cove you belong to — with each cove's member list, because knowing who is in the room is what informed sharing means.</td></tr>
+    <tr><td><code>create_cove</code></td><td>Start a new shared cove with a slug. You become its owner.</td></tr>
+    <tr><td><code>invite</code> / <code>remove_member</code></td><td>Owner-only. Add or remove a member by email. Removing stops future access; it cannot unshare what was already read.</td></tr>
+  </table>
+  </div>
+</section>
+
+<footer>
+  rif — how it works. Companion to <a href="runbook.html">the go-live
+  runbook</a>. Store: Postgres + RLS · Surface: the Claude app · Exit: always
+  markdown.
+</footer>
+
+</div>
+</body>
+</html>

@@ -68,6 +68,11 @@ across modules and wired into a proper GUI instead of one big script.
 - Minimal-code discipline (Ponytail): the self-coding loop is injected
   with the "lazy senior dev" decision ladder so it writes the least code
   that works, not bloat
+- Unified agent ecosystem: Reef shared memory, Agency Agents specialist
+  personas, Codebase Memory MCP code graph, Orca parallel-agent ADE guidance,
+  and OpenMontage video-production pipelines are cloned under `vendor/` and
+  searchable together with `agent ecosystem status` / `search agent skills
+  for <topic>`. Remote MCP targets are opt-in; no paid keys are configured.
 - Timers & reminders: "remind me to call mom in 10 minutes", "set a
   timer for 5 minutes", "list reminders", "cancel reminder ..."
   (persisted in the memory DB; speaks when they come due)
@@ -205,8 +210,9 @@ gui/                     PySide6 windows: main orb window, lock screen
 plugins/                 your skills live here (+ pending/ for drafts)
 scripts/                  one-off setup scripts (enroll face, set password)
 vendor/                    third-party code injected from GitHub (Scrapling,
-                           TencentDB Agent Memory, Ponytail, OpenSpace, and
-                           other local-first agent bridges)
+                           TencentDB Agent Memory, Ponytail, OpenSpace,
+                           Reef, Agency Agents, Codebase Memory MCP, Orca,
+                           OpenMontage, and other local-first bridges)
 web/                       optional FastAPI dashboard
 data/                       created at runtime -- face model, logs, screenshots
 ```

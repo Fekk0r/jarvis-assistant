@@ -15,7 +15,8 @@ class TestVendor(unittest.TestCase):
     def test_repos_vendored(self):
         for name in ("Scrapling", "TencentDB-Agent-Memory", "ponytail",
                      "Agent-Reach", "firecrawl", "firecrawl-py", "voicebox",
-                     "openwork"):
+                     "openwork", "OpenSpace", "reef", "agency-agents",
+                     "codebase-memory-mcp", "orca", "OpenMontage"):
             self.assertTrue((vendor.VENDOR_DIR / name).is_dir(), name)
 
     def test_ensure_vendor_path_adds_to_sys_path(self):
@@ -39,6 +40,12 @@ class TestVendor(unittest.TestCase):
     def test_ensure_openspace(self):
         path = vendor.ensure_openspace()
         self.assertTrue((path / "openspace").is_dir())
+
+    def test_ensure_agent_ecosystem(self):
+        roots = vendor.ensure_agent_ecosystem()
+        self.assertEqual(set(roots), {
+            "reef", "agency-agents", "codebase-memory-mcp", "orca", "OpenMontage",
+        })
 
     def test_vendored_filters_missing(self):
         paths = vendor.vendored("Scrapling", "does-not-exist")
