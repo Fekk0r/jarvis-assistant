@@ -67,15 +67,18 @@ class TestFetchCodeUrl(unittest.TestCase):
 
 class TestSearchGraceful(unittest.TestCase):
     def test_search_returns_list_when_offline(self):
-        # Force requests to fail -> [] rather than an exception.
+        # Force every fetch tier to fail. On CI, the vendored Scrapling
+        # dependencies may be installed and could otherwise reach example.com
+        # even when the requests fallback is disabled.
+        from unittest import mock
         import core.web as w
-        orig = w.requests
-        try:
-            w.requests = None
+        with mock.patch.object(w, "requests", None), \
+             mock.patch.object(w, "_fetch_stealthy", return_value=None), \
+             mock.patch.object(w, "_fetch_dynamic", return_value=None), \
+             mock.patch.object(w, "_fetch_scrapling", return_value=None), \
+             mock.patch.object(w, "_fetch_jina", return_value=None):
             self.assertEqual(w.search("anything"), [])
             self.assertIsNone(w.fetch("https://example.com"))
-        finally:
-            w.requests = orig
 
 
 class TestAdaptorText(unittest.TestCase):
