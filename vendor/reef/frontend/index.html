@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The SPA is served under /app; this makes the build's relative asset
+         URLs resolve under /app/ at any route depth, not against the page's
+         own path. Without it, a bookmark of /app/s/reef 404s every asset. -->
+    <base href="/app/" />
+    <link rel="icon" type="image/svg+xml" href="./public/reef.svg" />
+    <link rel="icon" type="image/png" sizes="180x180" href="./public/reef-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./public/reef-icon.png" />
+    <title>reef</title>
+    <!-- Every route under /app renders from this one shell, so a crawler
+         sees an empty <div id="root"> and nothing else. Indexed, that is a
+         blank page competing with the landing page for the same brand
+         query. The signed-in app is behind auth and has nothing to offer
+         search in any case. -->
+    <meta name="robots" content="noindex, follow" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>

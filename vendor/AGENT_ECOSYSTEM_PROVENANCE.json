@@ -1,0 +1,48 @@
+{
+  "cloned_on": "2026-09-14",
+  "repositories": {
+    "reef": {
+      "repository": "https://github.com/diepzee/reef",
+      "ref": "main",
+      "commit": "4cba8867e406fd8352c8783a5505e8d1a422b656",
+      "license": "AGPL-3.0-or-later",
+      "path": "vendor/reef",
+      "role": "shared MCP memory"
+    },
+    "agency-agents": {
+      "repository": "https://github.com/msitarzewski/agency-agents",
+      "ref": "main",
+      "commit": "ad9264e309bd5e5422c04784372d7841b1e5d604",
+      "license": "MIT",
+      "path": "vendor/agency-agents",
+      "role": "specialist agent personas"
+    },
+    "codebase-memory-mcp": {
+      "repository": "https://github.com/DeusData/codebase-memory-mcp",
+      "ref": "main",
+      "commit": "339b3f4097aa6ede22fc382ab7fd320d93c498b8",
+      "license": "MIT",
+      "path": "vendor/codebase-memory-mcp",
+      "role": "local code knowledge graph MCP",
+      "trimmed": "removed generated grammar corpus, embedding blob, bundled sqlite copy, tests, UI payloads, and helper tool payloads"
+    },
+    "orca": {
+      "repository": "https://github.com/stablyai/orca",
+      "ref": "main",
+      "commit": "c6a72169843ececf3a21da370ac50c5c5a4e6462",
+      "license": "MIT",
+      "path": "vendor/orca",
+      "role": "parallel coding-agent ADE",
+      "trimmed": "retained README, license, agent skills/guides, CLI/shared/relay references, examples, and native references; removed desktop renderer/main/resources/mobile/build trees"
+    },
+    "openmontage": {
+      "repository": "https://github.com/calesthio/OpenMontage",
+      "ref": "main",
+      "commit": "08e2151fa02de28a5d6a312b3d575692bf147ad7",
+      "license": "AGPL-3.0-or-later",
+      "path": "vendor/OpenMontage",
+      "role": "agentic video production",
+      "trimmed": "removed demo media and duplicate Claude skill tree; retained pipelines, tools, skills, schemas, styles, libraries, tests, and guide"
+    }
+  }
+}

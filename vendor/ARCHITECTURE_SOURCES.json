@@ -1,0 +1,819 @@
+{
+  "purpose": "Architecture capability checklist references; no commercial service is configured or executed.",
+  "clone_policy": {
+    "depth": 1,
+    "blob_filter": true,
+    "snapshot": "Only lightweight documentation, license, and build metadata are retained in Git; no node_modules, model weights, containers, databases, or build output.",
+    "runtime": "Reference sources are not imported or started automatically."
+  },
+  "projects": [
+    {
+      "name": "joplin",
+      "category": "Strategy & Planning",
+      "source": "https://github.com/laurent22/joplin",
+      "commit": "de42dc1e48e38c171325d35c1d5cd5d4872b6e92",
+      "path": "vendor/architecture/joplin",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "logseq",
+      "category": "Strategy & Planning",
+      "source": "https://github.com/logseq/logseq",
+      "commit": "be800f171172c259d4dd942346e4d247a0783738",
+      "path": "vendor/architecture/logseq",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "appflowy",
+      "category": "Strategy & Planning",
+      "source": "https://github.com/AppFlowy-IO/AppFlowy",
+      "commit": "5cf3a365dec0d59f64bad1ee4bb1050471a39b93",
+      "path": "vendor/architecture/appflowy",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "affine",
+      "category": "Strategy & Planning",
+      "source": "https://github.com/toeverything/AFFiNE",
+      "commit": "868acf8505eb349223e367ef75070d24eb04f7ad",
+      "path": "vendor/architecture/affine",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "openproject",
+      "category": "Strategy & Planning",
+      "source": "https://github.com/opf/openproject",
+      "commit": "3bb42c94fb56e7bc1ff3eecbfba4cc5bd65ac100",
+      "path": "vendor/architecture/openproject",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "plane",
+      "category": "Strategy & Planning",
+      "source": "https://github.com/makeplane/plane",
+      "commit": "2f895b82dad839c730c36a5c0cbc046f1e5d6b56",
+      "path": "vendor/architecture/plane",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "taiga",
+      "category": "Strategy & Planning",
+      "source": "https://github.com/taigaio/taiga-back",
+      "commit": "eb0803da0150523c990e46a4e47e7447f402b4aa",
+      "path": "vendor/architecture/taiga",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "vikunja",
+      "category": "Strategy & Planning",
+      "source": "https://github.com/go-vikunja/vikunja",
+      "commit": "930f594614d6e05afafb98e24eba5054bcd6c064",
+      "path": "vendor/architecture/vikunja",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "excalidraw",
+      "category": "Agent Design",
+      "source": "https://github.com/excalidraw/excalidraw",
+      "commit": "4e758db17e10715aafcdfb98e6741b292631c300",
+      "path": "vendor/architecture/excalidraw",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "diagrams-net",
+      "category": "Agent Design",
+      "source": "https://github.com/jgraph/drawio",
+      "commit": "f3abfe0f082c18f7b4fee8a34c2d07b1987687fd",
+      "path": "vendor/architecture/diagrams-net",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "mermaid",
+      "category": "Agent Design",
+      "source": "https://github.com/mermaid-js/mermaid",
+      "commit": "c4251fe57c57ea96d2d902f7d693082ebf3c29d9",
+      "path": "vendor/architecture/mermaid",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "plantuml",
+      "category": "Agent Design",
+      "source": "https://github.com/plantuml/plantuml",
+      "commit": "9b790d365224f44bac2679176fe1c636df60ddff",
+      "path": "vendor/architecture/plantuml",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "langchain",
+      "category": "Agent Design",
+      "source": "https://github.com/langchain-ai/langchain",
+      "commit": "41d357287c0470f70e45e232c711013258c0ac1a",
+      "path": "vendor/architecture/langchain",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "langgraph",
+      "category": "Agent Design",
+      "source": "https://github.com/langchain-ai/langgraph",
+      "commit": "230927fb3a9ac9b2893a30322b4dfea7cdea9a8f",
+      "path": "vendor/architecture/langgraph",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "llama-index",
+      "category": "Agent Design",
+      "source": "https://github.com/run-llama/llama_index",
+      "commit": "7169bcd0dca2e16aecc8e0247f34e50079d9c0d5",
+      "path": "vendor/architecture/llama-index",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "crewai",
+      "category": "Agent Design",
+      "source": "https://github.com/crewAIInc/crewAI",
+      "commit": "66ef97c73e5459059274c5117e48e2e5ba50a871",
+      "path": "vendor/architecture/crewai",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "pydantic-ai",
+      "category": "Agent Design",
+      "source": "https://github.com/pydantic/pydantic-ai",
+      "commit": "fbedb5911418a83812cd7de7e45fa23f84f05587",
+      "path": "vendor/architecture/pydantic-ai",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "agent-framework",
+      "category": "Agent Design",
+      "source": "https://github.com/microsoft/agent-framework",
+      "commit": "0ff9e40cd41d5aae9514b76c20f86614a739a9e7",
+      "path": "vendor/architecture/agent-framework",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "llama-cpp",
+      "category": "Model Layer",
+      "source": "https://github.com/ggml-org/llama.cpp",
+      "commit": "1bc7a5af0d14b1fb72f266abbd1237b394187115",
+      "path": "vendor/architecture/llama-cpp",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "ollama",
+      "category": "Model Layer",
+      "source": "https://github.com/ollama/ollama",
+      "commit": "891b0862320cf3a4d06730d03aaec10521596217",
+      "path": "vendor/architecture/ollama",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "vllm",
+      "category": "Model Layer",
+      "source": "https://github.com/vllm-project/vllm",
+      "commit": "ba2ae9f23961ac67bc5c055da8c26fbd660989c6",
+      "path": "vendor/architecture/vllm",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "open-webui",
+      "category": "Model Layer",
+      "source": "https://github.com/open-webui/open-webui",
+      "commit": "0a7c15832fb30b1903753e83f81dc7d27e5b0944",
+      "path": "vendor/architecture/open-webui",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "qwen",
+      "category": "Model Layer",
+      "source": "https://github.com/QwenLM/Qwen3",
+      "commit": "7a2f61ffc7a20d47efcd2bf97f6f2bf52729042e",
+      "path": "vendor/architecture/qwen",
+      "present": true,
+      "license_present": false,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "llama-models",
+      "category": "Model Layer",
+      "source": "https://github.com/meta-llama/llama-models",
+      "commit": "0e0b8c519242d5833d8c11bffc1232b77ad7f301",
+      "path": "vendor/architecture/llama-models",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "mistral",
+      "category": "Model Layer",
+      "source": "https://github.com/mistralai/cookbook",
+      "commit": "16e1ddd1f2c91576ebd65ca05ddd3f08f8a0ec48",
+      "path": "vendor/architecture/mistral",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "gemma",
+      "category": "Model Layer",
+      "source": "https://github.com/google/gemma_pytorch",
+      "commit": "014acb7ac4563a5f77c76d7ff98f31b568c16508",
+      "path": "vendor/architecture/gemma",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "phi",
+      "category": "Model Layer",
+      "source": "https://github.com/microsoft/Phi-3CookBook",
+      "commit": "e0e42866aefd65565769f23e7df008696f610e0d",
+      "path": "vendor/architecture/phi",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "qdrant",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/qdrant/qdrant",
+      "commit": "6ab21cac18ebb6f4ae29102c7f8f5cc11affd5de",
+      "path": "vendor/architecture/qdrant",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "weaviate",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/weaviate/weaviate",
+      "commit": "a7af84b6a508cc63bd25e3517103292ca3100ce2",
+      "path": "vendor/architecture/weaviate",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "milvus",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/milvus-io/milvus",
+      "commit": "a7941e8b6ff5b9de4cdc7b365b03243b59ed9cd0",
+      "path": "vendor/architecture/milvus",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "pgvector",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/pgvector/pgvector",
+      "commit": "efa08fda9ec485d80292d0487a77939c087dedcc",
+      "path": "vendor/architecture/pgvector",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "chroma",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/chroma-core/chroma",
+      "commit": "da60f6821a050757f30d9251f474c1c6830463a4",
+      "path": "vendor/architecture/chroma",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "haystack",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/deepset-ai/haystack",
+      "commit": "f1e61b59f66b0a8524447238e47d55b1d5160dec",
+      "path": "vendor/architecture/haystack",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "ragflow",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/infiniflow/ragflow",
+      "commit": "58035bdfe108a7fad53c8a97d9d51c130aca5b83",
+      "path": "vendor/architecture/ragflow",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "syncthing",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/syncthing/syncthing",
+      "commit": "bb19c017ae672b766338e21ab8c4d8ef6024fae3",
+      "path": "vendor/architecture/syncthing",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "nextcloud",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/nextcloud/server",
+      "commit": "fc886aac1bb70a36f813c941b2c05c83bd2a5aaa",
+      "path": "vendor/architecture/nextcloud",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "minio",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/minio/minio",
+      "commit": "7aac2a2c5b7c882e68c1ce017d8256be2feea27f",
+      "path": "vendor/architecture/minio",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "seaweedfs",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/seaweedfs/seaweedfs",
+      "commit": "1f61097d4d2c350665c12153adeea66301e3d077",
+      "path": "vendor/architecture/seaweedfs",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "postgresql",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/postgres/postgres",
+      "commit": "ceae3099da7b43d1130267f6904da3c22f1b49eb",
+      "path": "vendor/architecture/postgresql",
+      "present": true,
+      "license_present": false,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "sqlite",
+      "category": "Memory & Knowledge",
+      "source": "https://github.com/sqlite/sqlite",
+      "commit": "7936c5107fa4081c347852dc84054a7bb5c5fbe3",
+      "path": "vendor/architecture/sqlite",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "n8n",
+      "category": "Tools & Integrations",
+      "source": "https://github.com/n8n-io/n8n",
+      "commit": "8bff5da5a29abe99fb5b3ba1b90035bf3040e49e",
+      "path": "vendor/architecture/n8n",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "node-red",
+      "category": "Tools & Integrations",
+      "source": "https://github.com/node-red/node-red",
+      "commit": "d9644c41beb0d90d1cbf9375646e4259551182af",
+      "path": "vendor/architecture/node-red",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "activepieces",
+      "category": "Tools & Integrations",
+      "source": "https://github.com/activepieces/activepieces",
+      "commit": "f7255d096051a44871c6000b7beff3ab7ac2a36f",
+      "path": "vendor/architecture/activepieces",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "windmill",
+      "category": "Tools & Integrations",
+      "source": "https://github.com/windmill-labs/windmill",
+      "commit": "75ee497011dca076de0923ded9da8e23e08bfb84",
+      "path": "vendor/architecture/windmill",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "mcp-python",
+      "category": "Tools & Integrations",
+      "source": "https://github.com/modelcontextprotocol/python-sdk",
+      "commit": "9972c21aa42054fb1450c5fc614761ed11847ec6",
+      "path": "vendor/architecture/mcp-python",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "mcp-typescript",
+      "category": "Tools & Integrations",
+      "source": "https://github.com/modelcontextprotocol/typescript-sdk",
+      "commit": "b65426158ed9f29aea8ef3dc09ca22d7d9d6f970",
+      "path": "vendor/architecture/mcp-typescript",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "temporal",
+      "category": "Orchestration & Logic",
+      "source": "https://github.com/temporalio/temporal",
+      "commit": "34f6679d2f5e09755a16a715a73bfec92486cd83",
+      "path": "vendor/architecture/temporal",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "prefect",
+      "category": "Orchestration & Logic",
+      "source": "https://github.com/PrefectHQ/prefect",
+      "commit": "c3496c2ad603d994de162cd5db954219d3a5ef3c",
+      "path": "vendor/architecture/prefect",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "airflow",
+      "category": "Orchestration & Logic",
+      "source": "https://github.com/apache/airflow",
+      "commit": "4e52a36e81a430e77948f30ce8b9add3042cf30e",
+      "path": "vendor/architecture/airflow",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "dagster",
+      "category": "Orchestration & Logic",
+      "source": "https://github.com/dagster-io/dagster",
+      "commit": "7bd9909d0a58b568fa1ad4761daea5bc760a3873",
+      "path": "vendor/architecture/dagster",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "flyte",
+      "category": "Orchestration & Logic",
+      "source": "https://github.com/flyteorg/flyte",
+      "commit": "ab13136dd2e3a0e6b2a37011183d9e091ef6ac5c",
+      "path": "vendor/architecture/flyte",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "nemo-guardrails",
+      "category": "Guardrails & Safety",
+      "source": "https://github.com/NVIDIA/NeMo-Guardrails",
+      "commit": "c99d5991066ee2b7f5e7318605ca8164d0cbc831",
+      "path": "vendor/architecture/nemo-guardrails",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "guardrails-ai",
+      "category": "Guardrails & Safety",
+      "source": "https://github.com/guardrails-ai/guardrails",
+      "commit": "06d0ff2c5f9bcb493d976b76f885e37e41ce845d",
+      "path": "vendor/architecture/guardrails-ai",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "llama-guard",
+      "category": "Guardrails & Safety",
+      "source": "https://github.com/meta-llama/PurpleLlama",
+      "commit": "4be64c3a24442b51c76175e6ec67722cc3f5fe38",
+      "path": "vendor/architecture/llama-guard",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "rebuff",
+      "category": "Guardrails & Safety",
+      "source": "https://github.com/protectai/rebuff",
+      "commit": "4d2fe064abf164e7381556d23e48e210080f8afa",
+      "path": "vendor/architecture/rebuff",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "opentelemetry",
+      "category": "Observability & Debugging",
+      "source": "https://github.com/open-telemetry/opentelemetry-python",
+      "commit": "cfad5ebf227735da5ca964054f11891334ea8e2c",
+      "path": "vendor/architecture/opentelemetry",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "prometheus",
+      "category": "Observability & Debugging",
+      "source": "https://github.com/prometheus/prometheus",
+      "commit": "b0f312ba48c9d31dad04e7014bfb0fa300153a07",
+      "path": "vendor/architecture/prometheus",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "grafana",
+      "category": "Observability & Debugging",
+      "source": "https://github.com/grafana/grafana",
+      "commit": "93cdf6559b749520be0ce4b597781363a286da4d",
+      "path": "vendor/architecture/grafana",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "loki",
+      "category": "Observability & Debugging",
+      "source": "https://github.com/grafana/loki",
+      "commit": "1c85d0705a6fd6536a5abd488af2da06217d840e",
+      "path": "vendor/architecture/loki",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "jaeger",
+      "category": "Observability & Debugging",
+      "source": "https://github.com/jaegertracing/jaeger",
+      "commit": "aceb434cb586ecefe13706707279d49ec4b94fa2",
+      "path": "vendor/architecture/jaeger",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "sentry",
+      "category": "Observability & Debugging",
+      "source": "https://github.com/getsentry/sentry",
+      "commit": "e77b1c23cbdc4c49fdfbe81453a86758ce88028a",
+      "path": "vendor/architecture/sentry",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "langfuse",
+      "category": "Observability & Debugging",
+      "source": "https://github.com/langfuse/langfuse",
+      "commit": "4dbad957e681d5e5799365e005afe3e81b7677de",
+      "path": "vendor/architecture/langfuse",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "phoenix",
+      "category": "Observability & Debugging",
+      "source": "https://github.com/Arize-ai/phoenix",
+      "commit": "72daf48aaedf7038eb7e00dc0a6ff4505701830c",
+      "path": "vendor/architecture/phoenix",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "helicone",
+      "category": "Observability & Debugging",
+      "source": "https://github.com/Helicone/helicone",
+      "commit": "1da15220a86ea5b5bb5ab88a108897d39196a6fb",
+      "path": "vendor/architecture/helicone",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "moby",
+      "category": "Deployment & Infrastructure",
+      "source": "https://github.com/moby/moby",
+      "commit": "f29c5d800786939e0438ea462545a0fe3ecbdb8d",
+      "path": "vendor/architecture/moby",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "podman",
+      "category": "Deployment & Infrastructure",
+      "source": "https://github.com/containers/podman",
+      "commit": "2962afff4151134a70693c3c2cd1603e7e1b427c",
+      "path": "vendor/architecture/podman",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "kubernetes",
+      "category": "Deployment & Infrastructure",
+      "source": "https://github.com/kubernetes/kubernetes",
+      "commit": "e5f62fbfa6d9e9924a4211ef20bbef72db4a104a",
+      "path": "vendor/architecture/kubernetes",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "k3s",
+      "category": "Deployment & Infrastructure",
+      "source": "https://github.com/k3s-io/k3s",
+      "commit": "0829b75caaf54f383531dc9a5d91cc75c09828b0",
+      "path": "vendor/architecture/k3s",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "bitwarden",
+      "category": "Deployment & Infrastructure",
+      "source": "https://github.com/bitwarden/server",
+      "commit": "77bb391404e40ffecc74ef7002c49f664e0c4289",
+      "path": "vendor/architecture/bitwarden",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "vaultwarden",
+      "category": "Deployment & Infrastructure",
+      "source": "https://github.com/dani-garcia/vaultwarden",
+      "commit": "eb212e23fad88e6136723f43e5b73543fa7026d3",
+      "path": "vendor/architecture/vaultwarden",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "openbao",
+      "category": "Deployment & Infrastructure",
+      "source": "https://github.com/openbao/openbao",
+      "commit": "14b794f8dd0e43f9aaf6f3a605a77248b229ff8a",
+      "path": "vendor/architecture/openbao",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "gitea",
+      "category": "Deployment & Infrastructure",
+      "source": "https://github.com/go-gitea/gitea",
+      "commit": "c0ceea2f8f2e37101161511c4210ea07c0679227",
+      "path": "vendor/architecture/gitea",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "netdata",
+      "category": "Monitor & Improve",
+      "source": "https://github.com/netdata/netdata",
+      "commit": "47d392151b8b63e079cdeda02043731900944f03",
+      "path": "vendor/architecture/netdata",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "glances",
+      "category": "Monitor & Improve",
+      "source": "https://github.com/nicolargo/glances",
+      "commit": "06f6adb7a4140691eb08b70bd54e51487a1ecabd",
+      "path": "vendor/architecture/glances",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "deepeval",
+      "category": "Monitor & Improve",
+      "source": "https://github.com/confident-ai/deepeval",
+      "commit": "1e4f9e6e9f0bdf01a88f9e4d69d0eb5d0de634c1",
+      "path": "vendor/architecture/deepeval",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "ragas",
+      "category": "Monitor & Improve",
+      "source": "https://github.com/explodinggradients/ragas",
+      "commit": "298b68274234c060deacab3cf5fb52aa3a20e885",
+      "path": "vendor/architecture/ragas",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "promptfoo",
+      "category": "Monitor & Improve",
+      "source": "https://github.com/promptfoo/promptfoo",
+      "commit": "253e7aa83e704b0edfb7c9b1df1f8850ad5f09cb",
+      "path": "vendor/architecture/promptfoo",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "trulens",
+      "category": "Monitor & Improve",
+      "source": "https://github.com/truera/trulens",
+      "commit": "a2387e1a2783b1ac9356059363198af59c566ca9",
+      "path": "vendor/architecture/trulens",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    },
+    {
+      "name": "openai-evals",
+      "category": "Monitor & Improve",
+      "source": "https://github.com/openai/evals",
+      "commit": "8eac7a7de5215c907fbddc30efdaf316913eccdd",
+      "path": "vendor/architecture/openai-evals",
+      "present": true,
+      "license_present": true,
+      "snapshot": "shallow sparse reference (README/license/build metadata/docs index only)"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Obsidian",
+      "reason": "Proprietary application; no official open-source GitHub source to clone; not added."
+    },
+    {
+      "name": "LM Studio",
+      "reason": "Proprietary application; no official open-source GitHub source to clone; Ollama/llama.cpp are used instead."
+    },
+    {
+      "name": "Forgejo",
+      "reason": "The official repository is hosted on Codeberg rather than GitHub; skipped under the GitHub-only clone request. Gitea is cloned as the GitHub-hosted open-source reference."
+    },
+    {
+      "name": "model weights",
+      "reason": "Qwen/Llama/Mistral/Gemma/Phi weights are not cloned or downloaded; only source/reference repositories are retained."
+    }
+  ]
+}

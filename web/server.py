@@ -7,10 +7,11 @@ reach it. Privileged commands still go through the same face check as
 voice/GUI commands, since ActionExecutor doesn't know or care which
 interface a command came from.
 """
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
+import config
 from core.logging_utils import get_logs
 
 app = FastAPI(title="Jarvis Assistant")
@@ -20,6 +21,14 @@ _assistant = None  # set by main.py via attach()
 def attach(assistant):
     global _assistant
     _assistant = assistant
+
+
+def _require_token(x_jarvis_token: str = Header(default=None)):
+    """Optional shared-secret gate. Empty config.DASHBOARD_TOKEN means no
+    token is required (fine for loopback). If set, every API call must send
+    it as the X-Jarvis-Token header."""
+    if config.DASHBOARD_TOKEN and x_jarvis_token != config.DASHBOARD_TOKEN:
+        raise HTTPException(status_code=401, detail="Missing or invalid X-Jarvis-Token")
 
 
 class CommandIn(BaseModel):
@@ -38,21 +47,32 @@ def dashboard():
     </style></head>
     <body>
       <h2>Jarvis Dashboard</h2>
-      <input id="cmd" placeholder="Type a command..." />
-      <button onclick="send()">Send</button>
+      <input id="token" type="password" placeholder="Token (leave empty if not set)"
+             value="" style="width: 40%;" />
+      <div style="margin: 8px 0;">
+        <input id="cmd" placeholder="Type a command..." />
+        <button onclick="send()">Send</button>
+      </div>
       <div id="log"></div>
       <script>
+        const tok = () => document.getElementById('token').value;
+        const headers = () => {
+          const h = {'Content-Type': 'application/json'};
+          if (tok()) h['X-Jarvis-Token'] = tok();
+          return h;
+        };
         async function send() {
           const text = document.getElementById('cmd').value;
           const res = await fetch('/api/command', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
+            method: 'POST', headers: headers(),
             body: JSON.stringify({text})
           });
           const data = await res.json();
-          document.getElementById('log').innerText += '\\n> ' + text + '\\n' + data.message;
+          document.getElementById('log').innerText += '\\n> ' + text + '\\n' + (data.message || data.detail);
         }
         async function poll() {
-          const res = await fetch('/api/logs');
+          const res = await fetch('/api/logs', {headers: headers()});
+          if (!res.ok) return;
           const data = await res.json();
           document.getElementById('log').innerText = data.map(l => `[${l.ts}] ${l.source}: ${l.message}`).join('\\n');
         }
@@ -64,12 +84,12 @@ def dashboard():
 
 
 @app.post("/api/command")
-def run_command(cmd: CommandIn):
+def run_command(cmd: CommandIn, _: None = Depends(_require_token)):
     if _assistant is None:
         return {"success": False, "message": "Assistant not ready."}
     return _assistant.handle_text(cmd.text, source="web")
 
 
 @app.get("/api/logs")
-def logs():
+def logs(_: None = Depends(_require_token)):
     return get_logs(100)

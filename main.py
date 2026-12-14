@@ -9,29 +9,40 @@ it autostart with Windows if you chose that during install.
 import sys
 import threading
 
-import uvicorn
-
-import config
-from core.assistant import JarvisAssistant
-from core.lock_auth import password_is_set
-from web import server as web_server
-
 
 def run_web_server():
+    # Imported here (not at module top) so a missing uvicorn/fastapi only
+    # disables the dashboard instead of preventing the desktop app from
+    # starting at all.
+    import uvicorn
+
+    import config
+    from web import server as web_server
+
     uvicorn.run(web_server.app, host=config.HOST, port=config.PORT, log_level="warning")
 
 
 def main():
+    import config
     from PySide6.QtWidgets import QApplication, QMessageBox
     from PySide6.QtCore import QTimer
+    from core.assistant import JarvisAssistant
+    from core.lock_auth import password_is_set
     from gui.main_window import MainWindow
     from gui.lock_screen import LockScreen
 
     app = QApplication(sys.argv)
 
     assistant = JarvisAssistant()
-    web_server.attach(assistant)
-    threading.Thread(target=run_web_server, daemon=True).start()
+
+    # The web dashboard is optional: if fastapi/uvicorn aren't installed,
+    # the desktop assistant still works fine without it.
+    try:
+        from web import server as web_server
+        web_server.attach(assistant)
+        threading.Thread(target=run_web_server, daemon=True).start()
+    except ImportError as e:
+        print(f"[WARN] Web dashboard disabled (missing dependency): {e}")
 
     window = MainWindow(assistant)
     assistant.start()
@@ -59,6 +70,18 @@ def main():
     watcher.start(500)
 
     window.show()
+
+    # Optional system-tray icon (see config.ENABLE_TRAY). Keep a reference
+    # on `window` so the tray object isn't garbage-collected.
+    window._tray_ref = None
+    if config.ENABLE_TRAY:
+        try:
+            from gui.tray import TrayIcon
+            window._tray_ref = TrayIcon(window, assistant, app)
+            window._tray_ref.show()
+        except Exception as e:
+            print(f"[WARN] System tray unavailable: {e}")
+
     sys.exit(app.exec())
 
 

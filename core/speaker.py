@@ -4,7 +4,10 @@ import queue
 import threading
 import time
 
-import pyttsx3
+try:
+    import pyttsx3
+except ImportError:
+    pyttsx3 = None
 
 from core.logging_utils import add_log
 
@@ -27,6 +30,14 @@ class Speaker:
                 pass
 
     def _worker(self):
+        if pyttsx3 is None:
+            # Voice replies are optional: run silently (just drain the
+            # queue) so the assistant keeps working without text-to-speech.
+            add_log("tts", "pyttsx3 not installed; voice replies disabled.")
+            while True:
+                self.queue.get()
+            return
+
         engine = None
         while engine is None:
             try:

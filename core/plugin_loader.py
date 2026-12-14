@@ -48,6 +48,7 @@ class PluginLoader:
 
     def load_all(self):
         self.plugins = {}
+        self._paths = {}
         for path in sorted(self.plugins_dir.glob("*.py")):
             if path.name.startswith("_"):
                 continue
@@ -58,6 +59,7 @@ class PluginLoader:
                     add_log("plugins", f"Skipping {path.name}: missing {missing}")
                     continue
                 self.plugins[module.PLUGIN_NAME] = module
+                self._paths[module.PLUGIN_NAME] = path
                 add_log("plugins", f"Loaded plugin '{module.PLUGIN_NAME}' from {path.name}")
             except Exception as e:
                 add_log("plugins", f"Failed to load {path.name}: {e}")
@@ -69,6 +71,27 @@ class PluginLoader:
             for trigger in module.TRIGGERS:
                 out.append((str(trigger).lower(), name))
         return out
+
+    def permissions(self, name: str):
+        """Effective permission set for a plugin (subset of 'files' |
+        'network' | 'shell' | 'screen'). Prefers the declared PERMISSIONS
+        manifest; if absent, statically scans the source so a plugin that
+        forgets its manifest still gets gated correctly."""
+        module = self.plugins.get(name)
+        if module is None:
+            return []
+        declared = getattr(module, "PERMISSIONS", None)
+        if isinstance(declared, (list, tuple, set)):
+            return [str(p).lower() for p in declared]
+
+        path = self._paths.get(name)
+        if path is not None and path.exists():
+            try:
+                from core.skill_manager import analyze
+                return sorted(analyze(path.read_text(encoding="utf-8")))
+            except Exception:
+                return []
+        return []
 
     def run(self, name: str, text: str, context: dict):
         module = self.plugins.get(name)
